@@ -269,6 +269,71 @@ footer{background:var(--uft-azul);color:rgba(255,255,255,.6);font-size:10px;text
 /* Responsável readonly no modal */
 .resp-display{background:var(--uft-azul-light);border:1px solid #B5D4F4;border-radius:var(--radius-sm);padding:8px 12px;font-size:12px;font-weight:600;color:var(--uft-azul);display:flex;align-items:center;gap:8px;}
 
+/* ── V2: PAPÉIS · MODO CAMPO · BAIXA · USUÁRIOS ─────────────────────────────── */
+.login-note{font-size:10px;color:var(--uft-cinza-light);margin-top:6px;}
+.demo-row{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:8px;flex-wrap:wrap;}
+.demo-row select{font-family:'Open Sans',sans-serif;font-size:11px;padding:9px;border:1px solid #E2E8F0;border-radius:7px;}
+/* modo campo */
+#page-campo{max-width:680px;margin:0 auto;width:100%;}
+.campo-head{display:flex;flex-direction:column;gap:2px;margin:6px 0 14px;}
+.campo-head h2{font-size:17px;color:var(--uft-azul);}
+.campo-head p{font-size:11px;color:var(--uft-cinza-light);text-transform:capitalize;}
+.csec{margin-bottom:18px;}
+.csec h3{font-size:12px;color:var(--uft-cinza);margin-bottom:8px;display:flex;gap:6px;align-items:center;}
+.csec h3 span{background:var(--uft-azul);color:#fff;border-radius:10px;font-size:10px;padding:1px 8px;}
+.csec.catras h3{color:var(--uft-vermelho);}
+.ccard{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow-sm);padding:14px 16px;margin-bottom:10px;border-left:4px solid var(--uft-azul-mid);}
+.catras .ccard{border-left-color:var(--uft-vermelho);}
+.cok .ccard{border-left-color:var(--uft-verde);opacity:.75;}
+.cchead{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;}
+.ccnum{font-weight:800;color:var(--uft-azul-mid);font-size:13px;}
+.ccpred{font-weight:700;font-size:13px;}
+.ccsala{font-size:11px;color:var(--uft-cinza);margin:2px 0;}
+.ccdesc{font-size:12px;background:var(--uft-cinza-bg);border-radius:7px;padding:8px 10px;margin:8px 0;line-height:1.45;}
+.ccsol{font-size:10px;color:var(--uft-cinza-light);margin-bottom:8px;}
+.ccbtns{display:flex;gap:8px;flex-wrap:wrap;}
+.cbtn{flex:1;min-height:46px;border:none;border-radius:9px;font-family:'Open Sans',sans-serif;font-size:13px;font-weight:700;cursor:pointer;padding:10px 12px;}
+.cbtn-start{background:var(--uft-azul-mid);color:#fff;}
+.cbtn-baixa{background:var(--uft-verde);color:#fff;}
+.cbtn-foto{background:var(--uft-azul-light);color:var(--uft-azul);border:1.5px dashed var(--uft-azul-mid);width:100%;flex:none;}
+.campo-empty{background:#fff;border-radius:var(--radius);padding:34px 20px;text-align:center;font-size:13px;color:var(--uft-cinza);box-shadow:var(--shadow-sm);line-height:1.7;}
+/* baixa */
+.bx-previews{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;}
+.bx-th{position:relative;width:74px;height:74px;border-radius:8px;overflow:hidden;border:1px solid #E2E8F0;}
+.bx-th img{width:100%;height:100%;object-fit:cover;}
+.bx-th button{position:absolute;top:2px;right:2px;background:rgba(0,0,0,.55);color:#fff;border:none;border-radius:50%;width:20px;height:20px;cursor:pointer;font-size:11px;line-height:1;}
+.bx-ok{position:absolute;bottom:2px;right:4px;color:#fff;background:var(--uft-verde);border-radius:50%;width:18px;height:18px;font-size:11px;display:flex;align-items:center;justify-content:center;}
+.sig-wrap{position:relative;border:1.5px dashed #B5C4D4;border-radius:9px;overflow:hidden;background:#fff;margin-bottom:8px;}
+#bxCanvas{width:100%;height:150px;display:block;touch-action:none;background:#fff;}
+.sig-clear{position:absolute;top:6px;right:6px;background:#fff;border:1px solid #E2E8F0;border-radius:6px;font-size:10px;padding:3px 8px;cursor:pointer;color:var(--uft-cinza);}
+.bx-prog{font-size:12px;color:var(--uft-azul);font-weight:700;padding:8px 0;}
+.bx-sig{max-width:220px;border:1px solid #E2E8F0;border-radius:7px;background:#fff;}
+/* atribuição */
+.assign-row{display:flex;gap:8px;flex-wrap:wrap;}
+.assign-row select,.assign-row input{flex:1;min-width:130px;}
+.abtn{background:var(--uft-azul);color:#fff;border:none;cursor:pointer;}
+.assign-cur{font-size:11px;color:var(--uft-cinza);margin-top:6px;}
+/* usuários */
+.uadd{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;}
+.uadd input,.uadd select,.uadd button{font-family:'Open Sans',sans-serif;font-size:12px;padding:9px 10px;border:1px solid #E2E8F0;border-radius:7px;}
+.uadd button{background:var(--uft-azul);color:#fff;border:none;font-weight:700;cursor:pointer;}
+.ulist{display:flex;flex-direction:column;gap:6px;max-height:300px;overflow-y:auto;}
+.urow{display:flex;align-items:center;gap:10px;background:var(--uft-cinza-bg);border-radius:8px;padding:8px 12px;font-size:11px;}
+.urow>div{flex:1}.urow>div span{color:var(--uft-cinza-light);font-size:10px;}
+.urow.uoff{opacity:.5;}
+.ubtn{border:1px solid #E2E8F0;background:#fff;color:var(--uft-cinza);cursor:pointer;border-radius:6px;font-size:10px;padding:4px 8px;}
+/* evidências no modal de OS */
+#osBaixaInfo{background:var(--uft-verde-bg);border:1px solid #BFE5DF;border-radius:var(--radius-sm);padding:12px 14px;margin-bottom:14px;}
+#osBaixaInfo h4{font-size:10px;font-weight:700;color:var(--uft-verde);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;}
+#osBaixaInfo p{font-size:11px;margin-bottom:4px;line-height:1.5;}
+.log-legacy{margin-top:6px;}
+.log-legacy summary{font-size:10px;color:var(--uft-cinza-light);cursor:pointer;}
+@media(max-width:640px){
+  .uadd{grid-template-columns:1fr;}
+  .cbtn{font-size:14px;min-height:50px;}
+  .assign-row select,.assign-row input{min-width:100%;}
+}
+
 </style>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
@@ -285,20 +350,18 @@ footer{background:var(--uft-azul);color:rgba(255,255,255,.6);font-size:10px;text
     <!-- Botão Google renderizado pelo próprio Google -->
     <div id="googleBtnContainer" style="display:flex;justify-content:center;margin-bottom:4px;min-height:44px;"></div>
     <div id="googleBtnLoading" style="text-align:center;font-size:11px;color:var(--uft-cinza-light);padding:10px 0;">Carregando login Google...</div>
+    <div class="login-note" style="text-align:center">Acesso restrito a usuários cadastrados pelo encarregado.</div>
 
-    <div class="login-divider">ou continue com e-mail</div>
+    <div class="login-divider">ou</div>
 
-    <!-- Formulário nome + email -->
-    <div id="loginFormFields">
-      <div class="login-form-field">
-        <label>Seu nome completo</label>
-        <input type="text" id="loginName" placeholder="Ex: João da Silva">
-      </div>
-      <div class="login-form-field">
-        <label>E-mail institucional</label>
-        <input type="email" id="loginEmail" placeholder="Ex: joao@uft.edu.br">
-      </div>
-      <button class="btn-login-form" onclick="loginForm()">Acessar o sistema</button>
+    <!-- Demonstração local, sem gravar nada -->
+    <div class="demo-row">
+      <select id="demoRole" title="Papel simulado na demonstração">
+        <option value="encarregado">Encarregado</option>
+        <option value="campo">Equipe de campo</option>
+        <option value="visualizador">Visualizador</option>
+      </select>
+      <button class="btn-login-form" style="margin:0;width:auto" onclick="loadDemo()">Explorar demonstração</button>
     </div>
 
     <div id="loginAlert" style="display:none;margin-top:10px;background:#FDECEA;border-radius:7px;padding:8px 12px;font-size:11px;color:#B71C1C;"></div>
@@ -316,12 +379,13 @@ footer{background:var(--uft-azul);color:rgba(255,255,255,.6);font-size:10px;text
   <h2>⚙ Configurar Fonte de Dados</h2>
   <p class="cfgdesc">Conecte ao Google Sheets via Apps Script. A URL é salva automaticamente.</p>
   <div class="steps">
-    <strong>Como configurar (apenas 1x):</strong><br>
+    <strong>Como configurar (apenas 1x — detalhes no README do repositório):</strong><br>
     1. Na planilha: <strong>Extensões → Apps Script</strong><br>
-    2. Cole o arquivo <strong>apps_script_backend.js</strong><br>
-    3. <strong>Implantar → Nova implantação → App da Web</strong><br>
-    4. Executar como: <em>Eu</em> · Acesso: <em>Qualquer pessoa</em><br>
-    5. Copie a URL e cole abaixo
+    2. Cole o arquivo <strong>apps_script_backend.gs</strong> deste repositório<br>
+    3. No editor, execute a função <strong>setup()</strong> uma vez (cria abas Usuarios/Auditoria/Baixas e a pasta de evidências no Drive)<br>
+    4. <strong>Implantar → Nova implantação → App da Web</strong> · Executar como: <em>Eu</em> · Acesso: <em>Qualquer pessoa</em><br>
+    5. Copie a URL e cole abaixo<br>
+    <em>⚠ Para atualizar o script depois, use "Gerenciar implantações → Nova versão" (não crie outra implantação, a URL mudaria).</em>
   </div>
   <div class="cfield">
     <label>URL do Apps Script Web App</label>
@@ -340,10 +404,22 @@ footer{background:var(--uft-azul);color:rgba(255,255,255,.6);font-size:10px;text
   <button class="mclose" onclick="closeModal()">×</button>
   <h2 id="osTitle"></h2>
   <div class="osinfo" id="osInfo"></div>
-  <!-- Histórico de atualizações -->
+  <!-- Evidências da baixa (quando houver) -->
+  <div id="osBaixaInfo" style="display:none"></div>
+  <!-- Histórico de atualizações (auditoria) -->
   <div class="os-log" id="osLog" style="display:none">
     <h4>📋 Histórico de Atualizações</h4>
     <div class="log-entries" id="osLogEntries"></div>
+  </div>
+  <!-- Atribuição à equipe de campo (só encarregado) -->
+  <div class="mfr" id="osAssign" style="display:none">
+    <label>👷 Atribuir à equipe de campo (OS do dia)</label>
+    <div class="assign-row">
+      <select id="mAtrib"><option value="">— escolher profissional —</option></select>
+      <input type="date" id="mDataProg">
+      <button class="btn-sm abtn" onclick="assignOS()">Atribuir</button>
+    </div>
+    <div class="assign-cur" id="assignCur"></div>
   </div>
   <!-- Responsável logado -->
   <div class="mfr">
@@ -351,22 +427,73 @@ footer{background:var(--uft-azul);color:rgba(255,255,255,.6);font-size:10px;text
     <div class="resp-display" id="respDisplay"><span id="respName">—</span></div>
     <input type="hidden" id="mResp">
   </div>
+  <div id="osEditFields">
   <div class="mfr"><label>Status Atual</label>
     <select id="mStatus">
       <option value="">— Selecione —</option>
       <option>OS Aberta</option><option>Em Atendimento</option>
       <option>Material Solicitado</option><option>Material Disponível</option>
-      <option>Pendente de Material</option><option>Pendente Outros</option><option>Concluída</option>
+      <option>Pendente de Material</option><option>Pendente Outros</option>
+      <option>Pendente Solicitante</option><option>Concluída</option>
     </select>
   </div>
   <div class="mfr"><label>Início do Atendimento</label><input type="date" id="mInicio"></div>
   <div class="mfr"><label>Equipe Designada</label><textarea id="mEquipe" placeholder="Profissionais designados..."></textarea></div>
   <div class="mfr"><label>Data de Conclusão</label><input type="date" id="mConclusao"></div>
+  </div>
 
   <div class="mfoot">
     <button class="bcancel" onclick="closeModal()">Cancelar</button>
-    <button class="bsave" onclick="saveModal()">💾 Salvar e Sincronizar</button>
+    <button class="bsave" id="btnSaveModal" onclick="saveModal()">💾 Salvar e Sincronizar</button>
   </div>
+</div>
+</div>
+
+<!-- MODAL DE BAIXA (equipe de campo) -->
+<div class="mov" id="baixaOv">
+<div class="modal">
+  <button class="mclose" onclick="closeBaixa()">×</button>
+  <h2 id="baixaTitle">Baixa de OS</h2>
+  <div class="mfr"><label>Serviço executado *</label><textarea id="bxDesc" rows="3" placeholder="Descreva o que foi feito..."></textarea></div>
+  <div class="mfr">
+    <label>Registro fotográfico * (até 5 fotos)</label>
+    <input type="file" id="bxFile" accept="image/*" capture="environment" multiple style="display:none" onchange="onFotosSelected(event)">
+    <button class="cbtn cbtn-foto" onclick="document.getElementById('bxFile').click()">📷 Tirar / escolher fotos</button>
+    <div class="bx-previews" id="bxPreviews"></div>
+  </div>
+  <div class="mfr">
+    <label>Assinatura / aprovação do solicitante *</label>
+    <div class="sig-wrap">
+      <canvas id="bxCanvas" width="600" height="200"></canvas>
+      <button class="sig-clear" onclick="clearSig()">✕ Limpar</button>
+    </div>
+    <input type="text" id="bxNome" placeholder="Nome de quem está assinando">
+  </div>
+  <div class="bx-prog" id="bxProg" style="display:none"></div>
+  <div class="mfoot">
+    <button class="bcancel" onclick="closeBaixa()">Cancelar</button>
+    <button class="bsave" id="bxSend" onclick="confirmBaixa()">✔ Confirmar baixa</button>
+  </div>
+</div>
+</div>
+
+<!-- MODAL USUÁRIOS (encarregado) -->
+<div class="mov" id="usersOv">
+<div class="modal">
+  <button class="mclose" onclick="closeUsers()">×</button>
+  <h2>👥 Usuários do sistema</h2>
+  <p class="cfgdesc">Somente e-mails cadastrados aqui conseguem entrar. O papel define o que cada um pode fazer.</p>
+  <div class="uadd">
+    <input type="email" id="uEmail" placeholder="email@uft.edu.br">
+    <input type="text" id="uNome" placeholder="Nome completo">
+    <select id="uPapel">
+      <option value="campo">Equipe de campo</option>
+      <option value="encarregado">Encarregado</option>
+      <option value="visualizador">Visualizador</option>
+    </select>
+    <button onclick="addUser()">＋ Adicionar</button>
+  </div>
+  <div class="ulist" id="uList">Carregando...</div>
 </div>
 </div>
 
@@ -390,6 +517,7 @@ footer{background:var(--uft-azul);color:rgba(255,255,255,.6);font-size:10px;text
         <span id="connLbl">Desconectado</span>
       </span>
       <span id="headerUser" style="font-size:10px;color:rgba(255,255,255,.7);display:none"></span>
+      <button class="btn-sm" id="btnUsers" onclick="showUsers()" style="display:none">👥 Usuários</button>
       <button class="btn-sm" onclick="showCfg()">⚙ Configurar</button>
       <button class="btn-sm" onclick="logoutUser()" id="btnLogout" style="display:none">⏏ Sair</button>
     </div>
@@ -527,13 +655,22 @@ footer{background:var(--uft-azul);color:rgba(255,255,255,.6);font-size:10px;text
     <div class="kboard" id="kanbanBoard"></div>
   </div>
 
+  <!-- MODO CAMPO: MINHAS OS DE HOJE -->
+  <div class="page" id="page-campo">
+    <div class="campo-head">
+      <h2>🛠 Minhas OS de hoje</h2>
+      <p id="campoHoje"></p>
+    </div>
+    <div id="campoList"></div>
+  </div>
+
 </div>
 
 <!-- FOOTER (design do Lucas) -->
 <footer>Desenvolvido por <span class="dnts">.dnts tecnologia</span></footer>
 
 <script>
-const S={data:[],mode:'',scriptUrl:'',editIdx:null};
+const S={data:[],mode:'',scriptUrl:'',editIdx:null,user:null,responsavel:'',idToken:'',tokenExp:0,users:null,demoAudit:{},demoBaixas:{},demoShadow:{},baixaNum:null,baixaFotos:[],baixaEnviando:false,_tokenWaiter:null};
 const KCOLS=[
   {id:'ab',title:'OS Aberta',cls:'k-ab',cardCls:'kc-ab',statuses:['OS Aberta']},
   {id:'at',title:'Em Atendimento',cls:'k-at',cardCls:'kc-at',statuses:['Em Atendimento']},
@@ -586,6 +723,117 @@ async function postForm(url,payload){
   return r.json();
 }
 
+// ── API AUTENTICADA ───────────────────────────────────────────────────────────
+// Toda leitura/escrita passa por aqui: injeta o token Google, renova a sessão
+// quando está para expirar e trata 401/403 do backend.
+async function ensureToken(){
+  if(S.mode==='demo')return true;
+  if(S.idToken && Date.now() < S.tokenExp-60000) return true;
+  return await renewToken();
+}
+function renewToken(){
+  return new Promise(res=>{
+    if(typeof google==='undefined'||!google.accounts||!google.accounts.id){res(false);return;}
+    S._tokenWaiter=ok=>{S._tokenWaiter=null;res(ok);};
+    try{google.accounts.id.prompt();}
+    catch(e){if(S._tokenWaiter){S._tokenWaiter=null;res(false);}return;}
+    setTimeout(()=>{if(S._tokenWaiter){S._tokenWaiter=null;res(false);}},8000);
+  });
+}
+function sessionExpired(){
+  document.getElementById('loginScreen').classList.remove('hide');
+  showLoginAlert('Sua sessão expirou. Entre novamente para continuar de onde parou — o que você digitou foi mantido.');
+}
+async function api(action,payload={}){
+  if(S.mode==='demo')return demoApi(action,payload);
+  if(!S.scriptUrl){const e=new Error('Sem conexão com o Apps Script.');e.code=0;throw e;}
+  await ensureToken();
+  const req=Object.assign({action,token:S.idToken},payload);
+  let r=await postForm(S.scriptUrl,req);
+  if(r&&r.success===false&&r.code===401){
+    if(await renewToken()){
+      req.token=S.idToken;
+      r=await postForm(S.scriptUrl,req);
+    }else{
+      sessionExpired();
+    }
+  }
+  if(!r||r.success===false){
+    const err=new Error((r&&r.error)||'Falha no servidor.');
+    err.code=r&&r.code;
+    throw err;
+  }
+  return r;
+}
+
+// ── MODO DEMONSTRAÇÃO (tudo local, nada é gravado) ───────────────────────────
+const DEMO_USERS=[
+  {email:'encarregado@uft.edu.br',nome:'Lucas Encarregado',papel:'encarregado',ativo:true},
+  {email:'campo@uft.edu.br',nome:'João da Equipe',papel:'campo',ativo:true},
+  {email:'marcos.campo@uft.edu.br',nome:'Marcos Hidráulica',papel:'campo',ativo:true},
+  {email:'visual@uft.edu.br',nome:'Maria Visualizadora',papel:'visualizador',ativo:true},
+];
+function demoAuditAdd(acao,numOS,campo,antigo,novo){
+  const arr=S.demoAudit[numOS]=S.demoAudit[numOS]||[];
+  arr.unshift({timestamp:new Date().toLocaleString('pt-BR').slice(0,17),email:S.user.email,nome:S.user.name,acao,campo,valorAntigo:String(antigo==null?'':antigo),valorNovo:String(novo==null?'':novo)});
+}
+// Snapshot dos valores atuais — faz o papel da "planilha" no demo, para a
+// auditoria registrar o valor antigo mesmo que o front já tenha mutado S.data.
+function demoSnapshot(){
+  S.demoShadow={};
+  S.data.forEach(d=>{S.demoShadow[d.numOS]={statusAtual:d.statusAtual||'',inicio:d.inicio||'',equipe:d.equipe||'',conclusao:d.conclusao||'',responsavelCampo:d.responsavelCampo||'',dataProgramada:d.dataProgramada||''};});
+}
+async function demoApi(action,p={}){
+  const findOs=()=>S.data.find(d=>String(d.numOS)===String(p.numOS));
+  const meObj={email:S.user.email,nome:S.user.name,papel:S.user.papel};
+  const shadowOf=d=>S.demoShadow[d.numOS]||(S.demoShadow[d.numOS]={});
+  switch(action){
+    case 'me': return {success:true,user:meObj};
+    case 'list':{
+      let data=S.data;
+      if(S.user.papel==='campo')data=data.filter(d=>(d.responsavelCampo||'').toLowerCase()===S.user.email);
+      return {success:true,user:meObj,data,count:data.length};
+    }
+    case 'update':{
+      const d=findOs(); if(!d)throw new Error('OS não encontrada.');
+      const sh=shadowOf(d);
+      ['statusAtual','inicio','equipe','conclusao'].forEach(c=>{
+        if(p[c]!==undefined&&String(p[c])!==String(sh[c]||'')){demoAuditAdd('update',d.numOS,c,sh[c]||'',p[c]);sh[c]=d[c]=p[c];}
+      });
+      return {success:true};
+    }
+    case 'assign':{
+      const d=findOs(); if(!d)throw new Error('OS não encontrada.');
+      const sh=shadowOf(d);
+      [['responsavelCampo',p.responsavelCampo],['dataProgramada',p.dataProgramada]].forEach(([c,v])=>{
+        if(String(v)!==String(sh[c]||'')){demoAuditAdd('assign',d.numOS,c,sh[c]||'',v);sh[c]=d[c]=v;}
+      });
+      d.atribuidoPor=S.user.email;
+      return {success:true};
+    }
+    case 'uploadFoto': return {success:true,fileId:'demo_'+Date.now()+'_'+(p.seq||1),url:p.fotoBase64};
+    case 'baixa':{
+      const d=findOs(); if(!d)throw new Error('OS não encontrada.');
+      const sh=shadowOf(d);
+      demoAuditAdd('baixa',d.numOS,'baixa','','Serviço executado por '+S.user.name+' · assinado por '+(p.nomeAssinante||'—'));
+      demoAuditAdd('baixa',d.numOS,'statusAtual',sh.statusAtual||d.status||'',(sh.statusAtual='Concluída'));
+      d.statusAtual='Concluída';d.conclusao=sh.conclusao=todayStr();
+      S.demoBaixas[d.numOS]={dataHora:new Date().toLocaleString('pt-BR'),executorNome:S.user.name,executorEmail:S.user.email,
+        descricaoServico:p.descricaoServico,fotos:p._fotoUrls||[],assinatura:p.assinaturaBase64,nomeAssinante:p.nomeAssinante,urlPasta:''};
+      return {success:true};
+    }
+    case 'audit': return {success:true,entries:S.demoAudit[p.numOS]||[],baixa:S.demoBaixas[p.numOS]||null};
+    case 'listUsers': return {success:true,users:DEMO_USERS};
+    case 'addUser': DEMO_USERS.push({email:p.email,nome:p.nome||p.email,papel:p.papel,ativo:true}); return {success:true};
+    case 'updateUser':{
+      const u=DEMO_USERS.find(x=>x.email===p.email);
+      if(u){if(p.papel!==undefined)u.papel=p.papel;if(p.ativo!==undefined)u.ativo=!!p.ativo;}
+      return {success:true};
+    }
+  }
+  return {success:true};
+}
+
 // ── INIT ──────────────────────────────────────────────────────────────────────
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -600,13 +848,17 @@ function getSavedUser(){
 function saveUser(u){ try{localStorage.setItem(LS_USER,JSON.stringify(u));}catch(e){} }
 function clearUser(){ try{localStorage.removeItem(LS_USER);}catch(e){} }
 
-function setLoggedUser(user){
+function papelLabel(p){
+  return p==='encarregado'?'Encarregado':p==='campo'?'Equipe de Campo':p==='visualizador'?'Visualizador':(p||'');
+}
+
+function setLoggedUser(user, persist=true){
   S.user = user;
   S.responsavel = user.name + ' <' + user.email + '>';
-  saveUser(user);
+  if(persist) saveUser({name:user.name, email:user.email, avatar:user.avatar, method:user.method});
   // Header
   const hu = document.getElementById('headerUser');
-  hu.textContent = '👤 ' + user.name;
+  hu.textContent = '👤 ' + user.name + (user.papel ? ' · ' + papelLabel(user.papel) : '');
   hu.style.display = 'inline';
   document.getElementById('btnLogout').style.display = 'inline';
   // Esconder tela de login
@@ -617,23 +869,17 @@ function logoutUser(){
   clearUser();
   S.user = null;
   S.responsavel = '';
+  S.idToken = '';
+  S.tokenExp = 0;
+  if(S.mode==='demo'){ S.mode=''; S.data=[]; }
   document.getElementById('headerUser').style.display = 'none';
   document.getElementById('btnLogout').style.display = 'none';
-  document.getElementById('loginName').value = '';
-  document.getElementById('loginEmail').value = '';
+  document.getElementById('btnUsers').style.display = 'none';
   document.getElementById('loginAlert').style.display = 'none';
   document.getElementById('loginScreen').classList.remove('hide');
-}
-
-function loginForm(){
-  const name  = document.getElementById('loginName').value.trim();
-  const email = document.getElementById('loginEmail').value.trim();
-  const alert = document.getElementById('loginAlert');
-  if(!name){ showLoginAlert('Informe seu nome completo.'); return; }
-  if(!email||!email.includes('@')){ showLoginAlert('Informe um e-mail válido.'); return; }
-  alert.style.display = 'none';
-  setLoggedUser({name, email, method:'form'});
-  initAfterLogin();
+  if(typeof google!=='undefined'&&google.accounts&&google.accounts.id){
+    try{ google.accounts.id.disableAutoSelect(); }catch(e){}
+  }
 }
 
 function showLoginAlert(msg){
@@ -642,18 +888,32 @@ function showLoginAlert(msg){
   el.style.display = 'block';
 }
 
-// Callback do Google Sign-In
+// Callback do Google Sign-In (login inicial E renovação silenciosa de token)
 function onGoogleLogin(response){
   try{
-    const payload = JSON.parse(atob(response.credential.split('.')[1]));
+    const b64 = response.credential.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');
+    const payload = JSON.parse(decodeURIComponent(escape(atob(b64))));
+    S.idToken  = response.credential;
+    S.tokenExp = (payload.exp||0)*1000;
+    if(S._tokenWaiter){ S._tokenWaiter(true); return; } // era só renovação de sessão
     setLoggedUser({
       name:   payload.name,
-      email:  payload.email,
+      email:  String(payload.email||'').toLowerCase(),
       avatar: payload.picture,
       method: 'google',
     });
     initAfterLogin();
   }catch(e){ showLoginAlert('Erro no login Google: '+e.message); }
+}
+
+// Backend recusou o e-mail (não cadastrado na aba Usuarios)
+function handleUnauthorized(msg){
+  clearUser();
+  S.user=null; S.idToken=''; S.tokenExp=0;
+  document.getElementById('headerUser').style.display='none';
+  document.getElementById('btnLogout').style.display='none';
+  document.getElementById('loginScreen').classList.remove('hide');
+  showLoginAlert(msg||'E-mail não autorizado. Solicite cadastro ao encarregado.');
 }
 
 function initGoogleSignIn(){
@@ -666,7 +926,7 @@ function initGoogleSignIn(){
     client_id: '640302415086-egipnblfa5r8qglhnq75qg7iucol2pq0.apps.googleusercontent.com',
     callback:  onGoogleLogin,
     ux_mode:   'popup',
-    auto_select: false,
+    auto_select: true,
   });
   const container = document.getElementById('googleBtnContainer');
   const loading   = document.getElementById('googleBtnLoading');
@@ -680,6 +940,10 @@ function initGoogleSignIn(){
     });
     if(loading) loading.style.display = 'none';
   }
+  // Re-login silencioso para quem já entrou neste navegador
+  if(getSavedUser() && !S.idToken && S.mode!=='demo'){
+    try{ google.accounts.id.prompt(); }catch(e){}
+  }
 }
 
 // Inicializar quando o script do Google carregar
@@ -689,35 +953,45 @@ window.addEventListener('load', ()=>{ setTimeout(initGoogleSignIn, 300); });
 async function initAfterLogin(){
   const saved = loadUrl();
   if(saved){
-    document.getElementById('lt').textContent = 'Reconectando ao Google Sheets...';
+    document.getElementById('lt').textContent = 'Conectando ao Google Sheets...';
     document.getElementById('lo').classList.remove('hide');
+    S.scriptUrl = saved;
     try{
-      const d = await jsonpFetch(saved);
-      if(d&&d.data){
-        d.data.forEach(r=>{ if(!r.quadrante||r.quadrante==='') r.quadrante='Q1'; });
-        S.data=d.data; S.mode='script'; S.scriptUrl=saved;
-        setConn(true,'Apps Script ✓');
-        document.getElementById('lo').classList.add('hide');
-        init(); toast(d.count+' OSs carregadas.','ok');
-        return;
-      }
-    }catch(e){ clearUrl(); }
-    document.getElementById('lo').classList.add('hide');
+      const r = await api('list');
+      document.getElementById('lo').classList.add('hide');
+      applyLoadedData(r);
+      return;
+    }catch(e){
+      document.getElementById('lo').classList.add('hide');
+      if(e.code===403){ handleUnauthorized(e.message); return; }
+      toast('Erro ao conectar: '+e.message,'err');
+    }
   }
   document.getElementById('lo').classList.add('hide');
   document.getElementById('cfgOv').classList.add('show');
 }
 
-window.onload=async()=>{
-  // Verificar usuário salvo
-  const savedUser = getSavedUser();
-  if(savedUser){
-    setLoggedUser(savedUser);
-    await initAfterLogin();
-  } else {
-    // Mostrar tela de login (já está visível por padrão)
-    document.getElementById('lo').classList.add('hide');
+// Aplica a resposta de action:"list" (dados + papel do usuário vindo do backend)
+function applyLoadedData(r){
+  const data = r.data || [];
+  data.forEach(x=>{ if(!x.quadrante||x.quadrante==='') x.quadrante='Q1'; });
+  S.data = data; S.mode = 'script';
+  if(r.user){
+    S.user.papel = r.user.papel;
+    if(r.user.nome) S.user.name = r.user.nome;
+    setLoggedUser(S.user);
   }
+  setConn(true,'Apps Script ✓');
+  applyRole();
+  init();
+  toast((r.count!=null?r.count:data.length)+' OSs carregadas.','ok');
+}
+
+window.onload=()=>{
+  // O login com Google é sempre exigido ao abrir; para quem já entrou neste
+  // navegador, o GIS refaz o login silenciosamente (auto_select) e o fluxo
+  // segue por onGoogleLogin → initAfterLogin.
+  document.getElementById('lo').classList.add('hide');
 };
 
 function showCfg(){const c=S.mode==='script';document.getElementById('scriptUrl').value=S.scriptUrl||loadUrl()||'';document.getElementById('btnDemo').style.display=c?'none':'block';document.getElementById('btnDisconn').style.display=c?'block':'none';document.getElementById('cfgOv').classList.add('show');}
@@ -727,27 +1001,60 @@ async function connectScript(){
   const url=document.getElementById('scriptUrl').value.trim();
   const al=document.getElementById('cfgAlert');
   if(!url){showAl(al,'Cole a URL do Apps Script.');return;}
+  if(!S.user||!S.idToken){showAl(al,'Entre com sua conta Google antes de conectar.');return;}
   showAl(al,'',false);
   const btn=document.getElementById('btnConn');btn.textContent='⏳ Conectando...';btn.disabled=true;
+  const prevUrl=S.scriptUrl;
   try{
-    const d=await jsonpFetch(url);
-    if(!d||!d.data)throw new Error(d&&d.error?d.error:'Resposta sem dados.');
-    S.data=d.data;S.mode='script';S.scriptUrl=url;saveUrl(url);
-    setConn(true,'Apps Script ✓');closeCfg();init();toast('Conectado! '+d.count+' OSs.','ok');
-  }catch(e){showAl(al,'Erro: '+e.message);}
+    S.scriptUrl=url;
+    const r=await api('list');
+    saveUrl(url);
+    closeCfg();
+    applyLoadedData(r);
+  }catch(e){
+    S.scriptUrl=prevUrl||loadUrl()||'';
+    showAl(al,'Erro: '+e.message);
+  }
   finally{btn.textContent='⚡ Conectar e Carregar Dados';btn.disabled=false;}
 }
 
-function loadDemo(){S.data=JSON.parse(JSON.stringify(DEMO));S.mode='demo';setConn(false,'Demo');closeCfg();init();toast('Modo demonstração.','warn');}
+function loadDemo(){
+  const sel=document.getElementById('demoRole');
+  const role=sel&&sel.value?sel.value:'encarregado';
+  S.data=JSON.parse(JSON.stringify(DEMO));
+  seedDemoAtribuicoes();
+  S.mode='demo'; S.demoAudit={}; S.demoBaixas={}; S.users=null;
+  demoSnapshot();
+  const du=DEMO_USERS.find(u=>u.papel===role)||DEMO_USERS[0];
+  setLoggedUser({name:du.nome,email:du.email,method:'demo',papel:role},false);
+  setConn(false,'Demo · '+papelLabel(role));
+  closeCfg();
+  applyRole();
+  init();
+  toast('Modo demonstração ('+papelLabel(role)+'). Nada é gravado.','warn');
+}
+
+// Atribui algumas OSs de demonstração ao usuário de campo, para testar o modo campo
+function seedDemoAtribuicoes(){
+  const hoje=todayStr();
+  const ontem=new Date(Date.now()-864e5);
+  const ontemStr=ontem.getFullYear()+'-'+String(ontem.getMonth()+1).padStart(2,'0')+'-'+String(ontem.getDate()).padStart(2,'0');
+  [[1,hoje],[3,hoje],[6,hoje],[5,ontemStr]].forEach(([i,dt])=>{
+    if(S.data[i]){S.data[i].responsavelCampo='campo@uft.edu.br';S.data[i].dataProgramada=dt;S.data[i].atribuidoPor='encarregado@uft.edu.br';}
+  });
+  if(S.data[8]){S.data[8].responsavelCampo='marcos.campo@uft.edu.br';S.data[8].dataProgramada=hoje;}
+}
 
 function disconnect(){clearUrl();S.data=[];S.mode='';S.scriptUrl='';setConn(false,'Demo');document.getElementById('scriptUrl').value='';document.getElementById('btnDisconn').style.display='none';document.getElementById('btnDemo').style.display='block';showAl(document.getElementById('cfgAlert'),'',false);toast('Desconectado.','warn');}
 
 async function reloadData(){
   if(S.mode!=='script')return;
   document.getElementById('btnSync').textContent='⏳';
-  try{const d=await jsonpFetch(S.scriptUrl);if(d&&d.data){
-    d.data.forEach(r=>{ if(!r.quadrante||r.quadrante==='') r.quadrante='Q1'; });
-    S.data=d.data;init();toast(d.count+' OSs recarregadas.','ok');ts();}}
+  try{
+    const r=await api('list');
+    applyLoadedData(r);
+    ts();
+  }
   catch(e){toast('Erro: '+e.message,'err');}
   document.getElementById('btnSync').textContent='↻ Recarregar';
 }
@@ -766,6 +1073,319 @@ function init(){
   const predios=[...new Set(S.data.map(d=>d.predio))].sort();
   ['tP','kP'].forEach(id=>{const s=document.getElementById(id);const b=id==='tP'?'<option value="">Todos</option>':'<option value="">Todos os prédios</option>';s.innerHTML=b+predios.map(p=>`<option>${p}</option>`).join('');});
   renderOverview();renderQuadrantes();renderTable();renderKanban();
+  if(S.user&&S.user.papel==='campo')renderCampo();
+}
+
+function todayStr(){
+  const d=new Date();
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function fmtBr(iso){
+  if(!iso)return '—';
+  const p=String(iso).split('-');
+  return p.length===3?p[2]+'/'+p[1]+'/'+p[0]:iso;
+}
+
+// ── PAPÉIS E ROTEAMENTO ──────────────────────────────────────────────────────
+function canEdit(){return !!(S.user&&S.user.papel==='encarregado');}
+
+function applyRole(){
+  const papel=(S.user&&S.user.papel)||'visualizador';
+  document.body.classList.remove('role-encarregado','role-campo','role-visualizador');
+  document.body.classList.add('role-'+papel);
+  const isCampo=papel==='campo';
+  const nav=document.querySelector('.nav-bar');
+  if(nav)nav.style.display=isCampo?'none':'';
+  document.getElementById('btnUsers').style.display=(papel==='encarregado'&&S.mode)?'inline':'none';
+  if(isCampo){
+    document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id==='page-campo'));
+  }else{
+    const pc=document.getElementById('page-campo');
+    if(pc.classList.contains('active')){
+      pc.classList.remove('active');
+      document.getElementById('page-overview').classList.add('active');
+      document.querySelectorAll('.ntab').forEach((b,i)=>b.classList.toggle('active',i===0));
+    }
+  }
+  if(S.user){
+    document.getElementById('headerUser').textContent='👤 '+S.user.name+' · '+papelLabel(papel);
+  }
+}
+
+// ── MODO CAMPO: MINHAS OS DE HOJE ────────────────────────────────────────────
+function renderCampo(){
+  const box=document.getElementById('campoList');
+  if(!box)return;
+  const me=((S.user&&S.user.email)||'').toLowerCase();
+  const hoje=todayStr();
+  document.getElementById('campoHoje').textContent=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});
+  const minhas=S.data.filter(d=>String(d.responsavelCampo||'').trim().toLowerCase()===me);
+  const doDia=minhas.filter(d=>d.dataProgramada===hoje&&cur(d)!=='Concluída');
+  const atrasadas=minhas.filter(d=>d.dataProgramada&&d.dataProgramada<hoje&&cur(d)!=='Concluída');
+  const feitas=minhas.filter(d=>cur(d)==='Concluída'&&(d.dataProgramada===hoje||d.conclusao===hoje));
+  const sec=(titulo,list,cls)=>!list.length?'':`<div class="csec ${cls}"><h3>${titulo} <span>${list.length}</span></h3>${list.map(cardCampo).join('')}</div>`;
+  if(!doDia.length&&!atrasadas.length&&!feitas.length){
+    box.innerHTML='<div class="campo-empty">🎉 Nenhuma OS atribuída a você para hoje.<br>Aguarde as demandas do encarregado.</div>';
+    return;
+  }
+  box.innerHTML=sec('⚠️ Atrasadas',atrasadas,'catras')+sec('📋 Para hoje',doDia,'')+sec('✅ Concluídas hoje',feitas,'cok');
+}
+
+function cardCampo(d){
+  const idx=S.data.indexOf(d);
+  const st=cur(d);
+  const done=st==='Concluída';
+  const emAt=st==='Em Atendimento';
+  return `<div class="ccard">
+    <div class="cchead"><span class="ccnum">OS #${d.numOS||'—'}</span><span class="badge ${ST_B[st]||'bgr'}">${st}</span></div>
+    <div class="ccpred">${d.predio||''}</div>
+    <div class="ccsala">📍 ${d.sala||'—'} · ${d.area||'Outros'}</div>
+    <div class="ccdesc">${(d.descricao||'').replace(/\[Prédio original:[^\]]*\]/g,'').trim()||'—'}</div>
+    <div class="ccsol">Solicitante: <b>${d.solicitante||'—'}</b>${d.dataProgramada?' · Programada: <b>'+fmtBr(d.dataProgramada)+'</b>':''}</div>
+    ${done?'':`<div class="ccbtns">
+      ${emAt?'':`<button class="cbtn cbtn-start" onclick="iniciarOS(${idx})">▶ Iniciar atendimento</button>`}
+      <button class="cbtn cbtn-baixa" onclick="openBaixa(${idx})">✔ Dar baixa</button>
+    </div>`}
+  </div>`;
+}
+
+async function iniciarOS(idx){
+  const d=S.data[idx];
+  try{
+    await api('update',{numOS:d.numOS,statusAtual:'Em Atendimento',inicio:d.inicio||todayStr()});
+    d.statusAtual='Em Atendimento';
+    if(!d.inicio)d.inicio=todayStr();
+    renderCampo();
+    toast('Atendimento iniciado. Bom trabalho! 💪','ok');
+  }catch(e){toast('Erro: '+e.message,'err');}
+}
+
+// ── BAIXA DE SERVIÇO (foto + assinatura) ─────────────────────────────────────
+function openBaixa(idx){
+  const d=S.data[idx];
+  S.baixaNum=d.numOS;
+  document.getElementById('baixaTitle').textContent='Baixa da OS #'+(d.numOS||'—')+' — '+(d.predio||'');
+  document.getElementById('bxDesc').value='';
+  document.getElementById('bxNome').value=d.solicitante||'';
+  const prog=document.getElementById('bxProg');prog.style.display='none';prog.textContent='';
+  S.baixaFotos=[];renderPreviews();
+  initSig();clearSig();
+  document.getElementById('baixaOv').classList.add('show');
+}
+function closeBaixa(){
+  if(S.baixaEnviando)return;
+  document.getElementById('baixaOv').classList.remove('show');
+  S.baixaNum=null;
+}
+
+// Compressão no cliente: lado máximo 1280px, JPEG qualidade 0.7
+function onFotosSelected(ev){
+  const room=5-S.baixaFotos.length;
+  const files=[...ev.target.files].slice(0,room);
+  if(ev.target.files.length>room)toast('Máximo de 5 fotos por baixa.','warn');
+  files.forEach(f=>{
+    const img=new Image();
+    img.onload=()=>{
+      const max=1280;
+      let w=img.width,h=img.height;
+      if(Math.max(w,h)>max){const k=max/Math.max(w,h);w=Math.round(w*k);h=Math.round(h*k);}
+      const c=document.createElement('canvas');c.width=w;c.height=h;
+      c.getContext('2d').drawImage(img,0,0,w,h);
+      S.baixaFotos.push({dataUrl:c.toDataURL('image/jpeg',0.7),fileId:null,url:null});
+      URL.revokeObjectURL(img.src);
+      renderPreviews();
+    };
+    img.onerror=()=>{URL.revokeObjectURL(img.src);toast('Não foi possível ler uma das imagens.','err');};
+    img.src=URL.createObjectURL(f);
+  });
+  ev.target.value='';
+}
+function removeFoto(i){if(S.baixaEnviando)return;S.baixaFotos.splice(i,1);renderPreviews();}
+function renderPreviews(){
+  document.getElementById('bxPreviews').innerHTML=S.baixaFotos.map((f,i)=>
+    `<div class="bx-th"><img src="${f.dataUrl}">${f.fileId?'<span class="bx-ok">✓</span>':''}<button onclick="removeFoto(${i})" title="Remover">×</button></div>`).join('');
+}
+
+// Assinatura em canvas (dedo ou mouse)
+let sigDrawn=false,sigInit=false;
+function initSig(){
+  if(sigInit)return;
+  sigInit=true;
+  const cv=document.getElementById('bxCanvas');
+  const ctx=cv.getContext('2d');
+  ctx.lineWidth=2.4;ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#1A1A2E';
+  let drawing=false;
+  const pos=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*cv.width/r.width,y:(e.clientY-r.top)*cv.height/r.height};};
+  cv.addEventListener('pointerdown',e=>{e.preventDefault();drawing=true;const p=pos(e);ctx.beginPath();ctx.moveTo(p.x,p.y);try{cv.setPointerCapture(e.pointerId);}catch(_){}});
+  cv.addEventListener('pointermove',e=>{if(!drawing)return;e.preventDefault();const p=pos(e);ctx.lineTo(p.x,p.y);ctx.stroke();sigDrawn=true;});
+  ['pointerup','pointercancel','pointerleave'].forEach(ev=>cv.addEventListener(ev,()=>{drawing=false;}));
+}
+function clearSig(){
+  const cv=document.getElementById('bxCanvas');
+  const ctx=cv.getContext('2d');
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);
+  sigDrawn=false;
+}
+
+async function confirmBaixa(){
+  if(S.baixaNum===null)return;
+  const d=S.data.find(x=>String(x.numOS)===String(S.baixaNum));
+  if(!d){toast('OS não encontrada — recarregue os dados.','err');return;}
+  const desc=document.getElementById('bxDesc').value.trim();
+  const nome=document.getElementById('bxNome').value.trim();
+  if(!desc){toast('Descreva o serviço executado.','err');return;}
+  if(!S.baixaFotos.length){toast('Inclua pelo menos 1 foto do serviço.','err');return;}
+  if(!sigDrawn){toast('Colha a assinatura do solicitante.','err');return;}
+  if(!nome){toast('Informe o nome de quem assinou.','err');return;}
+  const prog=document.getElementById('bxProg');prog.style.display='block';
+  const btn=document.getElementById('bxSend');btn.disabled=true;S.baixaEnviando=true;
+  try{
+    // 1) Fotos, uma por requisição — as já enviadas não são repetidas num retry
+    for(let i=0;i<S.baixaFotos.length;i++){
+      const f=S.baixaFotos[i];
+      if(f.fileId)continue;
+      prog.textContent='Enviando foto '+(i+1)+' de '+S.baixaFotos.length+'...';
+      const r=await api('uploadFoto',{numOS:d.numOS,fotoBase64:f.dataUrl,seq:i+1});
+      f.fileId=r.fileId;f.url=r.url;
+      renderPreviews();
+    }
+    // 2) Registro da baixa (assinatura + descrição + referência das fotos)
+    prog.textContent='Registrando baixa...';
+    const assinatura=document.getElementById('bxCanvas').toDataURL('image/png');
+    await api('baixa',{
+      numOS:d.numOS,
+      descricaoServico:desc,
+      fotosIds:S.baixaFotos.map(f=>f.fileId),
+      assinaturaBase64:assinatura,
+      nomeAssinante:nome,
+      _fotoUrls:S.baixaFotos.map(f=>f.url),
+    });
+    d.statusAtual='Concluída';d.conclusao=todayStr();
+    S.baixaEnviando=false;
+    closeBaixa();
+    renderCampo();renderKanban();renderOverview();renderTable();
+    toast('✅ Baixa registrada com sucesso!','ok');
+  }catch(e){
+    toast('Erro: '+e.message+' — toque em "Confirmar baixa" para tentar de novo.','err');
+    prog.textContent='Falha no envio. Fotos já enviadas não serão repetidas.';
+  }finally{
+    S.baixaEnviando=false;btn.disabled=false;
+  }
+}
+
+// ── GESTÃO DE USUÁRIOS (encarregado) ─────────────────────────────────────────
+function showUsers(){document.getElementById('usersOv').classList.add('show');refreshUsers();}
+function closeUsers(){document.getElementById('usersOv').classList.remove('show');}
+async function refreshUsers(){
+  const box=document.getElementById('uList');
+  box.innerHTML='<div class="log-empty">Carregando...</div>';
+  try{
+    const r=await api('listUsers');
+    S.users=r.users||[];
+    box.innerHTML=S.users.map(u=>`<div class="urow${u.ativo?'':' uoff'}">
+      <div><b>${u.nome||u.email}</b><br><span>${u.email}</span></div>
+      <span class="badge bgr">${papelLabel(u.papel)}</span>
+      <button class="ubtn" onclick="toggleUser('${u.email}',${u.ativo?'false':'true'})">${u.ativo?'Desativar':'Reativar'}</button>
+    </div>`).join('')||'<div class="log-empty">Nenhum usuário cadastrado.</div>';
+  }catch(e){box.innerHTML='<div class="log-empty">Erro: '+e.message+'</div>';}
+}
+async function addUser(){
+  const email=document.getElementById('uEmail').value.trim().toLowerCase();
+  const nome=document.getElementById('uNome').value.trim();
+  const papel=document.getElementById('uPapel').value;
+  if(!email||!email.includes('@')){toast('E-mail inválido.','err');return;}
+  try{
+    await api('addUser',{email,nome,papel});
+    document.getElementById('uEmail').value='';document.getElementById('uNome').value='';
+    toast('Usuário adicionado ✓','ok');
+    refreshUsers();
+  }catch(e){toast('Erro: '+e.message,'err');}
+}
+async function toggleUser(email,ativo){
+  try{
+    await api('updateUser',{email,ativo:ativo==='true'||ativo===true});
+    refreshUsers();
+  }catch(e){toast('Erro: '+e.message,'err');}
+}
+
+// ── ATRIBUIÇÃO DE OS (encarregado) ───────────────────────────────────────────
+async function populateAtrib(){
+  const sel=document.getElementById('mAtrib');
+  if(!S.users){
+    try{const r=await api('listUsers');S.users=r.users||[];}
+    catch(e){S.users=[];}
+  }
+  const campo=(S.users||[]).filter(u=>u.papel==='campo'&&u.ativo);
+  sel.innerHTML='<option value="">— escolher profissional —</option>'+
+    campo.map(u=>`<option value="${u.email}">${u.nome||u.email}</option>`).join('');
+}
+function updateAssignCur(d){
+  const el=document.getElementById('assignCur');
+  if(d.responsavelCampo){
+    const u=(S.users||[]).find(x=>x.email===String(d.responsavelCampo).toLowerCase());
+    el.innerHTML='Atualmente: <b>'+((u&&u.nome)||d.responsavelCampo)+'</b>'+
+      (d.dataProgramada?' para <b>'+fmtBr(d.dataProgramada)+'</b>':'');
+  }else{
+    el.innerHTML='<span style="color:var(--uft-cinza-light)">Nenhum profissional atribuído.</span>';
+  }
+}
+async function assignOS(){
+  const idx=S.editIdx;if(idx===null)return;
+  const d=S.data[idx];
+  const email=document.getElementById('mAtrib').value;
+  const data=document.getElementById('mDataProg').value;
+  if(!email){toast('Escolha o profissional da equipe de campo.','err');return;}
+  if(!data){toast('Escolha a data programada.','err');return;}
+  try{
+    await api('assign',{numOS:d.numOS,responsavelCampo:email,dataProgramada:data});
+    d.responsavelCampo=email;d.dataProgramada=data;
+    updateAssignCur(d);
+    toast('OS atribuída ✓','ok');
+    loadAudit(d.numOS);
+  }catch(e){toast('Erro: '+e.message,'err');}
+}
+
+// ── HISTÓRICO ESTRUTURADO (auditoria) + EVIDÊNCIAS ──────────────────────────
+async function loadAudit(numOS){
+  const logEntries=document.getElementById('osLogEntries');
+  document.getElementById('osLog').style.display='block';
+  logEntries.innerHTML='<div class="log-empty">Carregando histórico...</div>';
+  const d=S.data[S.editIdx]||{};
+  let html='';
+  try{
+    const r=await api('audit',{numOS});
+    const es=r.entries||[];
+    if(es.length){
+      html+=es.map(e=>`<div class="log-entry"><b>${e.timestamp}</b> — ${e.nome||e.email} — ${auditLabel(e)}</div>`).join('');
+    }
+    if(r.baixa){renderBaixaInfo(r.baixa);}
+    else{document.getElementById('osBaixaInfo').style.display='none';}
+  }catch(e){
+    html+='<div class="log-empty">Não foi possível carregar o histórico ('+e.message+').</div>';
+  }
+  const legacy=String(d.historicoLog||'').trim();
+  if(legacy){
+    html+='<details class="log-legacy"><summary>Histórico anterior (texto)</summary>'+
+      legacy.split('\n').filter(x=>x.trim()).map(x=>`<div class="log-entry">${x}</div>`).join('')+'</details>';
+  }
+  logEntries.innerHTML=html||'<div class="log-empty">Nenhuma atualização registrada ainda.</div>';
+}
+function auditLabel(e){
+  const nomes={statusAtual:'Status',inicio:'Início',equipe:'Equipe',conclusao:'Conclusão',
+    responsavelCampo:'Responsável de campo',dataProgramada:'Data programada',baixa:'Baixa'};
+  if(e.campo==='baixa')return '<b>'+(e.valorNovo||'Baixa do serviço')+'</b>';
+  const c=nomes[e.campo]||e.campo;
+  return c+': "'+(e.valorAntigo||'—')+'" → "<b>'+(e.valorNovo||'—')+'</b>"';
+}
+function renderBaixaInfo(b){
+  const el=document.getElementById('osBaixaInfo');
+  el.style.display='block';
+  el.innerHTML=`<h4>✅ Baixa do serviço</h4>
+    <p><b>${b.executorNome||b.executorEmail||''}</b> · ${b.dataHora||''}</p>
+    <p>${b.descricaoServico||''}</p>
+    <div class="bx-previews">${(b.fotos||[]).map(u=>`<div class="bx-th"><a href="${u}" target="_blank" rel="noopener"><img src="${u}"></a></div>`).join('')}</div>
+    ${b.assinatura?`<p style="margin-top:6px">Assinado por <b>${b.nomeAssinante||'—'}</b>:</p><img class="bx-sig" src="${b.assinatura}">`:''}
+    ${b.urlPasta?`<a href="${b.urlPasta}" target="_blank" rel="noopener" style="font-size:10px">📁 Abrir pasta de evidências no Drive</a>`:''}`;
 }
 
 function cur(d){return d.statusAtual&&d.statusAtual!==''?d.statusAtual:d.status;}
@@ -1018,7 +1638,7 @@ function renderTable(){
       <td style="font-size:10px">${d.conclusao||'—'}</td>
       <td style="font-size:10px;max-width:180px;color:var(--uft-cinza)">${(d.descricao||'').substring(0,70)}${(d.descricao||'').length>70?'…':''}</td>
       <td style="font-size:10px;white-space:nowrap">${d.criadoEm||'—'}</td>
-      <td><button class="kebtn" onclick="openModal(${idx})">✏</button></td>
+      <td><button class="kebtn" onclick="openModal(${idx})">${canEdit()?'✏':'👁'}</button></td>
     </tr>`;
   }).join('');
 }
@@ -1045,7 +1665,7 @@ function renderKanban(){
         grouped[col.id].map(d=>{
           const idx=S.data.indexOf(d);
           const ac=areaClass(d.area||'');
-          return`<div class="kcard ${col.cardCls}" id="kc-${idx}" draggable="true" ondragstart="onStart(event,${idx})" ondragend="onEnd()" onclick="openModal(${idx})">
+          return`<div class="kcard ${col.cardCls}" id="kc-${idx}" draggable="${canEdit()}" ondragstart="onStart(event,${idx})" ondragend="onEnd()" onclick="openModal(${idx})">
             <span class="sbadge" id="sb-${idx}">sync…</span>
             <div class="knum">OS #${d.numOS||'—'} <span class="badge ${Q_B[d.quadrante]||'bgr'}" style="font-size:8px;padding:1px 5px">${d.quadrante||''}</span></div>
             <div class="kpred" title="${d.predio||''}">${d.predio||''}</div>
@@ -1054,7 +1674,8 @@ function renderKanban(){
             <div class="kdesc">${(d.descricao||'').replace(/\[Prédio original:[^\]]*\]/g,'').trim()||'—'}</div>
             <div class="kfooter">
               <span class="kdate">🗓 ${d.criadoEm||'—'}</span>
-              <button class="kebtn" onclick="event.stopPropagation();openModal(${idx})">✏ editar</button>
+              ${d.responsavelCampo?`<span class="kdate" title="Atribuída a ${d.responsavelCampo}${d.dataProgramada?' para '+d.dataProgramada:''}">👷 ${String(d.responsavelCampo).split('@')[0]}</span>`:''}
+              <button class="kebtn" onclick="event.stopPropagation();openModal(${idx})">${canEdit()?'✏ editar':'👁 ver'}</button>
             </div>
           </div>`;
         }).join('')}
@@ -1082,47 +1703,34 @@ async function onDrop(e,colId){
   e.currentTarget.classList.remove('drag-over');
   const idx=dragSrcIdx; dragSrcIdx=null;
   if(idx===null||idx===undefined)return;
+  if(!canEdit()){toast('Seu perfil não permite mover cards.','err');return;}
   const d=S.data[idx];
   const ns=DEF4COL[colId];
   if(cur(d)===ns)return;
   d.statusAtual=ns;
-  if(ns==='Em Atendimento'&&!d.inicio) d.inicio=new Date().toISOString().slice(0,10);
-  if(ns==='Concluída'&&!d.conclusao)  d.conclusao=new Date().toISOString().slice(0,10);
-  // Log automático de movimentação
-  const resp = S.responsavel||'';
-  d.ultimaAtualizacao = new Date().toLocaleString('pt-BR');
-  d.atualizadoPor = resp;
+  if(ns==='Em Atendimento'&&!d.inicio) d.inicio=todayStr();
+  if(ns==='Concluída'&&!d.conclusao)  d.conclusao=todayStr();
   renderKanban(); renderOverview(); renderQuadrantes();
-  toast('Status → '+ns+(resp?' ('+resp+')':''),'ok');
-  if(S.mode==='script') await push(idx);
-  else toast('Demo: alteração local apenas.','warn');
+  toast('Status → '+ns,'ok');
+  await push(idx); // a autoria fica registrada na Auditoria pelo backend
 }
 
 // ── PUSH PARA O APPS SCRIPT ─────────────────────────────────────────────────
+// A autoria e o histórico agora são gravados pelo BACKEND (aba Auditoria),
+// a partir do token de login — o front não envia mais "responsavel"/"logEntry".
 async function push(idx){
   const d=S.data[idx];
   const sb=document.getElementById('sb-'+idx); if(sb)sb.classList.add('show');
   try{
-    const payload={
+    await api('update',{
       numOS:       d.numOS,
       statusAtual: d.statusAtual,
       inicio:      d.inicio,
       equipe:      d.equipe,
       conclusao:   d.conclusao,
-      responsavel: d.atualizadoPor||S.responsavel||'',
-      logEntry:    new Date().toLocaleString('pt-BR')+' | '+( d.atualizadoPor||S.responsavel||'Sistema')+' | Status: '+d.statusAtual,
-    };
-    const j=await postForm(S.scriptUrl, payload);
-    if(j&&j.success){
-      ts(); toast('Planilha atualizada ✓','ok');
-      // Atualizar log local
-      const entry = payload.logEntry;
-      if(entry){
-        const existing = S.data[idx].historicoLog||'';
-        S.data[idx].historicoLog = entry + (existing?'\n'+existing:'');
-      }
-    }
-    else throw new Error((j&&j.error)||'Falha no servidor');
+    });
+    ts();
+    toast(S.mode==='demo'?'Alteração registrada (demo, apenas local).':'Planilha atualizada ✓','ok');
   }catch(err){ toast('Erro ao salvar: '+err.message,'err'); }
   finally{ if(sb)sb.classList.remove('show'); }
 }
@@ -1139,7 +1747,8 @@ function openModal(idx){
     <div class="osii"><label>Solicitante</label><p>${d.solicitante||'—'}</p></div>
     <div class="osii full"><label>Descrição</label><p>${d.descricao||'—'}</p></div>
     <div class="osii"><label>Status Original</label><p>${d.status||'—'}</p></div>
-    <div class="osii"><label>Criado em</label><p>${d.criadoEm||'—'}</p></div>`;
+    <div class="osii"><label>Criado em</label><p>${d.criadoEm||'—'}</p></div>
+    <div class="osii"><label>Equipe de Campo</label><p>${d.responsavelCampo||'—'}${d.dataProgramada?' · '+fmtBr(d.dataProgramada):''}</p></div>`;
   document.getElementById('mStatus').value=d.statusAtual||'';
   document.getElementById('mInicio').value=d.inicio||'';
   document.getElementById('mEquipe').value=d.equipe||'';
@@ -1150,37 +1759,38 @@ function openModal(idx){
   document.getElementById('respName').textContent = respFull;
   document.getElementById('mResp').value = respFull;
 
-  // Histórico de atualizações
-  const log = d.historicoLog || '';
-  const logDiv = document.getElementById('osLog');
-  const logEntries = document.getElementById('osLogEntries');
-  if(log && log.trim()){
-    logDiv.style.display = 'block';
-    const entries = log.split('\n').filter(e=>e.trim());
-    logEntries.innerHTML = entries.map(e=>`<div class="log-entry">${e}</div>`).join('');
-  } else {
-    logDiv.style.display = 'none';
-    logEntries.innerHTML = '<div class="log-empty">Nenhuma atualização registrada ainda.</div>';
+  // Edição e atribuição conforme papel (visualizador/campo: somente leitura)
+  const isEnc = canEdit();
+  document.getElementById('osEditFields').style.display = isEnc ? '' : 'none';
+  document.getElementById('btnSaveModal').style.display = isEnc ? '' : 'none';
+  document.getElementById('osAssign').style.display = isEnc ? 'block' : 'none';
+  if(isEnc){
+    document.getElementById('mDataProg').value = d.dataProgramada || todayStr();
+    updateAssignCur(d);
+    populateAtrib().then(()=>{
+      document.getElementById('mAtrib').value = String(d.responsavelCampo||'').toLowerCase();
+      updateAssignCur(d);
+    });
   }
+
+  // Histórico estruturado (auditoria) + evidências da baixa
+  document.getElementById('osBaixaInfo').style.display='none';
+  loadAudit(d.numOS);
   document.getElementById('osOv').classList.add('show');
 }
 function closeModal(){document.getElementById('osOv').classList.remove('show');S.editIdx=null;}
 async function saveModal(){
   const idx=S.editIdx; if(idx===null)return;
-  const resp = document.getElementById('mResp').value.trim() || (S.responsavel||'Sistema');
   if(!S.user){ toast('Faça login para registrar alterações.','err'); return; }
+  if(!canEdit()){ toast('Seu perfil não permite editar esta OS por aqui.','err'); return; }
   const d=S.data[idx];
   d.statusAtual  = document.getElementById('mStatus').value;
   d.inicio       = document.getElementById('mInicio').value;
   d.equipe       = document.getElementById('mEquipe').value;
   d.conclusao    = document.getElementById('mConclusao').value;
-  d.atualizadoPor= resp;
-  d.ultimaAtualizacao = new Date().toLocaleString('pt-BR');
-  S.responsavel  = resp; // lembrar para o drag
   closeModal();
   renderOverview(); renderQuadrantes(); renderTable(); renderKanban();
-  if(S.mode==='script') await push(idx);
-  else toast('Alteração salva localmente.','warn');
+  await push(idx);
 }
 
 function goTab(tab,btn){
