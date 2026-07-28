@@ -89,7 +89,7 @@ export function createHttpServer({
     return user;
   };
   const server = createServer(async (request, response) => {
-    const headers = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'content-security-policy': "default-src 'self'; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'" };
+    const headers = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'content-security-policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'" };
     try {
       const requestUrl = new URL(request.url, 'http://localhost');
       if (request.method === 'GET' && request.url === '/health') return json(response, 200, { status: 'ok' }, headers);
