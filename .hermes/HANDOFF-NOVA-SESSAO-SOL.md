@@ -6,7 +6,7 @@ Staging reservado: `staging.manutencao.dnts.com.br`
 
 ## Prompt de retomada
 
-> Trabalhe no projeto `/opt/data/projects/manutencao-campus-palmas` usando GPT-5.6 Sol via `openai-codex`. Leia primeiro `.hermes/HANDOFF-NOVA-SESSAO-SOL.md`, depois `docs/decisoes-mvp.md`, `docs/levantamento-materiais.md` e `.hermes/plans/2026-07-28_155649-saneamento-contexto-continuacao-mvp.md`. Retome a Fatia 5 por TDD. Não publique a staging ainda. Primeiro corrija o bloqueador de validação estrutural de evidências JPEG/PNG/PDF, rode a suíte completa e peça revisão independente. Depois atualize o handoff de pré-publicação. Preserve rigorosamente a separação entre `pucmpe` e `campo`, não exponha credenciais e não declare nada pronto sem execução e verificação reais.
+> Trabalhe no projeto `/opt/data/projects/manutencao-campus-palmas` usando GPT-5.6 Sol via `openai-codex`. Leia primeiro `.hermes/HANDOFF-NOVA-SESSAO-SOL.md`, depois `docs/decisoes-mvp.md`, `docs/levantamento-materiais.md` e `.hermes/plans/2026-07-28_155649-saneamento-contexto-continuacao-mvp.md`. A Fatia 5 e a revisão independente final estão concluídas. Prepare a publicação verificável em `staging.manutencao.dnts.com.br`, mas não faça o cutover sem ordem explícita. Preserve rigorosamente a separação entre `pucmpe` e `campo`, não exponha credenciais e não declare nada pronto sem execução e verificação reais.
 
 ## Estado verificado na entrega
 
@@ -14,20 +14,20 @@ Comandos executados:
 
 ```bash
 npm test
-node --check src/server.js
-node --check src/repository.js
-node --check public/app.js
-node --check public/service-worker.js
+for file in src/*.js public/*.js test/*.js; do node --check "$file"; done
 git diff --check
+npm audit --omit=dev --audit-level=high
 ```
 
 Resultado real:
 
-- 36 testes aprovados;
+- 40 testes aprovados;
 - 0 falhas;
-- sintaxe dos quatro arquivos validada;
+- sintaxe de todos os arquivos JavaScript validada;
 - `git diff --check` sem erro;
-- toda a árvore aparece como não rastreada no Git (`git status --short` mostra `??`), portanto criar uma linha de base/commit protegido antes de qualquer publicação ou refatoração ampla.
+- `npm audit` com 0 vulnerabilidades;
+- revisão independente final aprovada sem bloqueadores altos;
+- baseline de código criado no commit `68dd0f3` na branch `baseline/pre-staging-fatia-5-20260728`.
 
 ## Modelo configurado
 
@@ -42,7 +42,7 @@ O gateway não foi reiniciado dentro da sessão anterior porque isso encerraria 
 ## Arquitetura atual
 
 - Node.js 22, módulos ES;
-- `node:sqlite`, sem dependências npm externas;
+- `node:sqlite` e parsers locais `jpeg-js`, `pngjs` e `pdf-lib`, com versões exatas no lockfile;
 - servidor/API: `src/server.js`;
 - persistência e migrações: `src/repository.js`;
 - autenticação: `src/auth-service.js` e `src/security.js`;
@@ -103,27 +103,22 @@ Regras críticas:
 - teste de regressão comprova que o bloqueio permanece após reiniciar o servidor;
 - login válido limpa as falhas da chave correspondente.
 
-## Bloqueador restante antes da staging
+## Fatia 5 e revisão de segurança
 
-A função `hasExpectedFileSignature()` em `src/server.js` ainda valida apenas prefixos:
+Concluído por TDD:
 
-- JPEG: `FF D8 FF`;
-- PNG: assinatura de oito bytes;
-- PDF: `%PDF-`.
+- JPEG validado estruturalmente e rejeitado quando contém bytes após o EOI real ou imagens concatenadas;
+- PNG decodificado com CRC, dimensões/pixels limitados e interlace rejeitado;
+- PDF parseado fail-closed, com limite de páginas, rejeição de criptografia e inspeção de objetos/names descomprimidos para conteúdo ativo;
+- parsers isolados em workers com timeout, limites de memória, concorrência máxima de 2 e fila máxima de 8;
+- `Content-Length` e streaming limitados a 5 MiB;
+- quotas por autor/OS e global revalidadas e reservadas dentro de `BEGIN IMMEDIATE`;
+- estado e atribuição da OS revalidados na mesma transação da persistência e auditoria;
+- chaves UUID com extensão derivada, diretórios `0700`, arquivos `0600` e cleanup em falha;
+- evidências em volume privado separado do SQLite;
+- runtime Compose com rootfs somente leitura, `cap_drop`, `no-new-privileges`, limites de CPU/memória/PIDs e healthcheck.
 
-A revisão independente considerou isso insuficiente porque conteúdo truncado ou arbitrário prefixado pode ser aceito. O teste atual chega a aceitar quatro bytes como JPEG.
-
-Próxima fatia obrigatória, em TDD:
-
-1. escrever testes negativos para JPEG/PNG/PDF truncados;
-2. validar estrutura/decodificação real com abordagem compatível com o container;
-3. manter limite de 5 MiB e armazenamento privado;
-4. validar caso positivo com arquivos mínimos realmente válidos;
-5. rodar teste focal, suíte completa, checagens de sintaxe e whitespace;
-6. solicitar revisão independente focada no upload;
-7. somente se não houver bloqueador, preparar publicação da staging.
-
-Não tratar magic bytes isolados como validação estrutural suficiente.
+A revisão independente final retornou `passed=true`, sem preocupações de segurança ou erros lógicos bloqueadores. A execução real do container não ocorreu localmente por ausência de Docker Compose/daemon; isso continua como verificação obrigatória no host de staging.
 
 ## Requisito visual solicitado pelo Lucas
 
@@ -137,15 +132,14 @@ Configuração preparada em `docker-compose.staging.yml`:
 
 - host `staging.manutencao.dnts.com.br`;
 - HTTPS via Traefik/Let's Encrypt;
-- volume isolado `manutencao_staging_runtime`;
+- volumes isolados `manutencao_staging_runtime` e `manutencao_staging_evidence`;
 - rede privada interna.
 
 Antes de publicar:
 
-- corrigir validação estrutural dos uploads;
-- repetir revisão de segurança;
-- criar baseline Git/commit protegido;
+- publicar e verificar a branch/tag de baseline no remoto e confirmar rollback;
 - verificar DNS, rede `traefik-public`, HTTPS e health check no VPS;
+- construir e executar a imagem no host, confirmando escrita em `/app/evidence` pelo UID `node`;
 - fazer bootstrap administrativo sem registrar credenciais em arquivo/log;
 - importar base em banco isolado e verificar contagens/integridade;
 - testar login, shell, descrição da OS e fluxo por papéis;
