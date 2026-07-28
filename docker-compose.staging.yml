@@ -16,7 +16,7 @@ services:
     labels:
       - traefik.enable=true
       - traefik.docker.network=traefik-public
-      - traefik.http.routers.manutencao-staging.rule=Host(`staging.manutencao.dnts.com.br`)
+      - traefik.http.routers.manutencao-staging.rule=Host(`manutencao-staging.dnts.com.br`)
       - traefik.http.routers.manutencao-staging.entrypoints=websecure
       - traefik.http.routers.manutencao-staging.tls=true
       - traefik.http.routers.manutencao-staging.tls.certresolver=letsencrypt

@@ -1,7 +1,7 @@
 # Runbook de publicação verificável da staging
 
 Última preparação: 28/07/2026
-Host: `staging.manutencao.dnts.com.br`
+Host: `manutencao-staging.dnts.com.br`
 VPS: `2.25.201.233`
 Diretório preparado: `/docker/manutencao-campus-palmas`
 
