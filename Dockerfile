@@ -2,7 +2,11 @@ FROM node:22-bookworm-slim@sha256:8607a9064d4a571140998ae9e52a3b3fcf9cff361d0464
 WORKDIR /app
 ENV NODE_ENV=production
 COPY package.json package-lock.json ./
-RUN npm ci --omit=dev && npm cache clean --force
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends python3-minimal \
+    && rm -rf /var/lib/apt/lists/* \
+    && npm ci --omit=dev \
+    && npm cache clean --force
 COPY src ./src
 COPY public ./public
 RUN mkdir -p /app/runtime /app/evidence && chown -R node:node /app
