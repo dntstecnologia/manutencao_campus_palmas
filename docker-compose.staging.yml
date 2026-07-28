@@ -1,0 +1,49 @@
+services:
+  manutencao:
+    build: .
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_PATH: /app/runtime/app.sqlite
+      EVIDENCE_UPLOAD_DIRECTORY: /app/evidence
+    volumes:
+      - manutencao_staging_runtime:/app/runtime
+      - manutencao_staging_evidence:/app/evidence
+    networks:
+      - traefik-public
+      - manutencao-private
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=traefik-public
+      - traefik.http.routers.manutencao-staging.rule=Host(`staging.manutencao.dnts.com.br`)
+      - traefik.http.routers.manutencao-staging.entrypoints=websecure
+      - traefik.http.routers.manutencao-staging.tls=true
+      - traefik.http.routers.manutencao-staging.tls.certresolver=letsencrypt
+      - traefik.http.services.manutencao-staging.loadbalancer.server.port=3000
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 100
+    mem_limit: 384m
+    cpus: 1.0
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+networks:
+  traefik-public:
+    external: true
+  manutencao-private:
+    internal: true
+
+volumes:
+  manutencao_staging_runtime:
+  manutencao_staging_evidence:

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Manutenção · Painel</title>
+  <link rel="stylesheet" href="/assets/app.css">
+</head>
+<body>
+  <main>
+    <h1>Painel de manutenção</h1>
+    <section id="admin" hidden>
+      <h2>Gestão de acessos</h2>
+      <table><thead><tr><th>Nome</th><th>E-mail</th><th>Status</th><th>Papel</th><th>Ação</th></tr></thead><tbody id="users"></tbody></table>
+    </section>
+    <section id="productivity-panel" hidden>
+      <h2>Relatório de produtividade</h2>
+      <p>Atividades concluídas pela equipe de campo no período. Créditos coletivos aparecem para cada colaborador designado; não há cálculo financeiro.</p>
+      <form id="productivity-form"><label>Data inicial<input name="startDate" type="date" required></label><label>Data final<input name="endDate" type="date" required></label><button>Gerar relatório</button></form>
+      <p id="productivity-team"></p>
+      <div id="productivity-chart" aria-label="Atividades concluídas por semana"></div>
+      <table><thead><tr><th>Colaborador</th><th>Atividades concluídas</th></tr></thead><tbody id="productivity-people"></tbody></table>
+    </section>
+    <section id="field-panel" hidden>
+      <h2>Minha fila de campo</h2>
+      <p>Somente OSs atribuídas a você. Aceite antes de iniciar a vistoria ou execução.</p>
+      <div id="field-orders"></div>
+      <p id="pending-sync" role="status">Sincronizações pendentes: verificando…</p>
+      <dialog id="survey-dialog"><form id="survey-form"><h2>Registrar levantamento</h2><label>Vistoria<textarea name="inspectionNote" required></textarea></label><label>Tipo<select name="kind"><option value="material">Material</option><option value="ferramenta_equipamento">Ferramenta/equipamento</option><option value="servico_terceirizado">Serviço terceirizado</option></select></label><label>Item<input name="description" required></label><label>Quantidade<input name="quantity" type="number" min="0.01" step="any" required></label><label>Unidade<input name="unit" required></label><button>Salvar levantamento</button><button type="button" data-close="survey-dialog">Cancelar</button></form></dialog>
+      <dialog id="completion-dialog"><form id="completion-form"><h2>Concluir OS</h2><label>Execução realizada<textarea name="executionNote" required></textarea></label><label>Evidências privadas (JPG, PNG ou PDF, até 5 MB cada)<input name="files" type="file" multiple accept="image/jpeg,image/png,application/pdf" required></label><p id="location-status">A localização GPS será capturada ao concluir o serviço.</p><a id="location-pin" hidden target="_blank" rel="noopener">Abrir pin da localização no mapa</a><button>Concluir OS</button><button type="button" data-close="completion-dialog">Cancelar</button></form></dialog>
+    </section>
+    <section id="orders-panel">
+      <h2>Ordens de Serviço</h2>
+      <details id="new-order"><summary>Abrir nova OS</summary><form id="new-order-form"><label>Número de referência (opcional)<input name="sourceNumber"></label><label>Descrição<textarea name="description" required></textarea></label><label>Status inicial<select name="sourceStatus"><option value="pendente">Pendente</option><option value="em_atendimento">Em atendimento</option></select></label><button>Criar OS</button></form></details>
+      <label>Buscar por OS, edificação ou descrição<input id="order-search" type="search" placeholder="Buscar por OS, edificação ou descrição"></label>
+      <table><thead><tr><th>Nº OS</th><th>Edificação</th><th>Descrição</th><th>Status</th><th>Ação</th></tr></thead><tbody id="orders"></tbody></table>
+    </section>
+    <section id="budget-panel" hidden>
+      <h2>Orçamentos da OS</h2>
+      <p id="budget-order-label"></p>
+      <div id="budget-list"></div>
+      <details id="new-budget"><summary>Enviar orçamento</summary><form id="new-budget-form"><label>Valor total em centavos (opcional)<input name="totalCents" type="number" min="0" step="1"></label><label>Justificativa<input name="notes" required></label><label>Chaves dos anexos privados (uma por linha)<textarea name="attachmentKeys"></textarea></label><button>Enviar orçamento</button></form></details>
+      <dialog id="budget-dialog"><form id="review-budget-form"><h2>Revisar orçamento</h2><p id="budget-detail"></p><label>Decisão<select name="decision"><option value="aprovada">Aprovar</option><option value="reprovada">Reprovar</option><option value="ajustes_solicitados">Solicitar ajustes</option></select></label><label>Comentário obrigatório<textarea name="comment" required></textarea></label><button>Revisar orçamento</button><button type="button" id="close-budget-dialog">Cancelar</button></form></dialog>
+    </section>
+    <dialog id="order-dialog"><form id="edit-order-form"><h2>Editar OS</h2><label>Descrição<textarea name="description" required></textarea></label><button>Salvar alterações</button><button type="button" id="close-order-dialog">Cancelar</button></form></dialog>
+    <dialog id="assignment-dialog"><form id="assignment-form"><h2>Atribuir equipe de campo</h2><p id="assignment-order-label"></p><label>Colaborador de campo<select name="userId" required></select></label><button>Atribuir</button><button type="button" id="close-assignment-dialog">Cancelar</button></form></dialog>
+    <p id="notice" role="status">Carregando sessão…</p>
+  </main>
+  <script src="/assets/app.js"></script>
+</body>
+</html>
