@@ -137,6 +137,8 @@ Configuração preparada em `docker-compose.staging.yml`:
 - volumes isolados `manutencao_staging_runtime` e `manutencao_staging_evidence`;
 - rede privada interna.
 
+Configuração e evidências de preflight: `docs/staging-runbook.md`.
+
 Antes de publicar:
 
 - publicar e verificar a branch/tag de baseline no remoto e confirmar rollback;
