@@ -10,7 +10,7 @@ Diretório preparado: `/docker/manutencao-campus-palmas`
 - fonte e runbook transferidos; o commit preparado é registrado em `/docker/manutencao-campus-palmas/.prepared-commit`;
 - `docker compose -f docker-compose.staging.yml config -q`: aprovado;
 - imagem: `manutencao-campus-palmas-manutencao:latest`;
-- image ID: `sha256:4eef6a88bcf76ed51dcc3ad50780432ce628744c706af550bd9000b755768612`;
+- image ID verificável com `docker image inspect manutencao-campus-palmas-manutencao:latest --format '{{.Id}}'`;
 - staging pública em `https://manutencao-staging.dnts.com.br`, com raiz e health `200` e API protegida negando acesso sem sessão;
 - preflight anterior confirmou upload JPEG `201`, descrição da OS presente na listagem e tentativa de abertura de OS por `campo` negada com `403`;
 - runtime confirmado com UID `1000`, diretório de evidências `0700` e arquivo de evidência `0600`;

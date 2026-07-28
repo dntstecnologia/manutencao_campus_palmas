@@ -31,7 +31,7 @@ Resultado real:
 - tag local `pre-staging-fatia-5-20260728` criada e rollback validado com 40/40 testes a partir do arquivo somente leitura `/opt/data/backups/manutencao-campus-palmas/pre-staging-fatia-5-20260728.tar.gz` (`SHA-256 051f4a50d7bee1d843d30a7172e6c91e6a14f5114fbd549b45c2328eab91130a`);
 - GitHub CLI autenticado como `dntstecnologia`; branch/tag de baseline publicadas e verificadas;
 - branch `baseline/pre-staging-fatia-5-20260728` protegida com admins sujeitos às regras, histórico linear, force-push e exclusão bloqueados e branch travada para escrita;
-- staging executa o commit `1f3bdbac3eebe09976cabe2f11eaeb7f9d8df5ed`, marcado por `staging-cutover-20260728`, com PR de entrega aberto em `https://github.com/dntstecnologia/manutencao_campus_palmas/pull/2`.
+- código da staging marcado por `staging-live-20260728`; o commit operacional exato é registrado em `/docker/manutencao-campus-palmas/.prepared-commit`, com PR de entrega `https://github.com/dntstecnologia/manutencao_campus_palmas/pull/2` já integrado na `main` protegida.
 
 ## Modelo configurado
 
