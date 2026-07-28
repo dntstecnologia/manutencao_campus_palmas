@@ -1,0 +1,11 @@
+.git
+node_modules
+runtime
+.env
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+test
+index.html
+apps_script_backend.gs
+docs
