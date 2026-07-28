@@ -7,7 +7,7 @@ Diretório preparado: `/docker/manutencao-campus-palmas`
 
 ## Estado preparado, sem cutover
 
-- fonte transferida até o commit `dfc6890a4c9d4a99aa7902d6e4ab22508c908eea`;
+- fonte e runbook transferidos; o commit preparado é registrado em `/docker/manutencao-campus-palmas/.prepared-commit`;
 - `docker compose -f docker-compose.staging.yml config -q`: aprovado;
 - imagem: `manutencao-campus-palmas:pre-staging`;
 - image ID: `sha256:2761c02775c0574325fcb5997dfef62d0dcf2b95113ccf2c271606de52536097`;
