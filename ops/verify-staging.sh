@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-base_url="${1:-https://staging.manutencao.dnts.com.br}"
+base_url="${1:-https://manutencao-staging.dnts.com.br}"
 host="${base_url#https://}"
 host="${host%%/*}"
 

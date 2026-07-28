@@ -2,11 +2,11 @@
 
 Data de consolidação: 28/07/2026
 Projeto: `/opt/data/projects/manutencao-campus-palmas`
-Staging reservado: `staging.manutencao.dnts.com.br`
+Staging reservado: `manutencao-staging.dnts.com.br`
 
 ## Prompt de retomada
 
-> Trabalhe no projeto `/opt/data/projects/manutencao-campus-palmas` usando GPT-5.6 Sol via `openai-codex`. Leia primeiro `.hermes/HANDOFF-NOVA-SESSAO-SOL.md`, depois `docs/decisoes-mvp.md`, `docs/levantamento-materiais.md` e `.hermes/plans/2026-07-28_155649-saneamento-contexto-continuacao-mvp.md`. A Fatia 5 e a revisão independente final estão concluídas. Prepare a publicação verificável em `staging.manutencao.dnts.com.br`, mas não faça o cutover sem ordem explícita. Preserve rigorosamente a separação entre `pucmpe` e `campo`, não exponha credenciais e não declare nada pronto sem execução e verificação reais.
+> Trabalhe no projeto `/opt/data/projects/manutencao-campus-palmas` usando GPT-5.6 Sol via `openai-codex`. Leia primeiro `.hermes/HANDOFF-NOVA-SESSAO-SOL.md`, depois `docs/decisoes-mvp.md`, `docs/levantamento-materiais.md` e `.hermes/plans/2026-07-28_155649-saneamento-contexto-continuacao-mvp.md`. A Fatia 5 e a revisão independente final estão concluídas. Prepare a publicação verificável em `manutencao-staging.dnts.com.br`, mas não faça o cutover sem ordem explícita. Preserve rigorosamente a separação entre `pucmpe` e `campo`, não exponha credenciais e não declare nada pronto sem execução e verificação reais.
 
 ## Estado verificado na entrega
 
@@ -53,7 +53,7 @@ O gateway não foi reiniciado dentro da sessão anterior porque isso encerraria 
 - offline: `public/service-worker.js` e IndexedDB no frontend;
 - testes: `test/*.test.js`;
 - execução local: `docker-compose.yml`, porta interna 3000 e bind local 3104;
-- staging: `docker-compose.staging.yml`, Traefik e TLS para `staging.manutencao.dnts.com.br`.
+- staging: `docker-compose.staging.yml`, Traefik e TLS para `manutencao-staging.dnts.com.br`.
 
 ## Regras funcionais invariáveis
 
@@ -132,7 +132,7 @@ A staging ainda não foi publicada nem deve ser declarada acessível.
 
 Configuração preparada em `docker-compose.staging.yml`:
 
-- host `staging.manutencao.dnts.com.br`;
+- host `manutencao-staging.dnts.com.br`;
 - HTTPS via Traefik/Let's Encrypt;
 - volumes isolados `manutencao_staging_runtime` e `manutencao_staging_evidence`;
 - rede privada interna.

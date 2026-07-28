@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-url="https://staging.manutencao.dnts.com.br/health"
+url="https://manutencao-staging.dnts.com.br/health"
 ssh_key="/opt/data/.ssh/id_ed25519_diana_host"
 host="root@2.25.201.233"
 project_dir="/docker/manutencao-campus-palmas"
