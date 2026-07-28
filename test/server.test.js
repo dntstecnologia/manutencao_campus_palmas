@@ -124,6 +124,7 @@ test('authenticated operational shell loads its static interface assets separate
   const app = await fetch(`${origin}/app`, { headers: { cookie } });
   assert.equal(app.status, 200);
   assert.match(app.headers.get('content-security-policy'), /script-src 'self' 'unsafe-inline'/);
+  assert.match(app.headers.get('content-security-policy'), /style-src 'self' 'unsafe-inline'/);
   const html = await app.text();
   assert.match(html, /href="\/assets\/app\.css"/);
   assert.match(html, /src="\/assets\/app\.js"/);
