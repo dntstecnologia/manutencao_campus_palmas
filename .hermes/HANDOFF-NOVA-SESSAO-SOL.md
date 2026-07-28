@@ -27,7 +27,9 @@ Resultado real:
 - `git diff --check` sem erro;
 - `npm audit` com 0 vulnerabilidades;
 - revisão independente final aprovada sem bloqueadores altos;
-- baseline de código criado no commit `68dd0f3` na branch `baseline/pre-staging-fatia-5-20260728`.
+- baseline de código criado no commit `68dd0f3` na branch `baseline/pre-staging-fatia-5-20260728`;
+- tag local `pre-staging-fatia-5-20260728` criada e rollback validado com 40/40 testes a partir do arquivo somente leitura `/opt/data/backups/manutencao-campus-palmas/pre-staging-fatia-5-20260728.tar.gz` (`SHA-256 051f4a50d7bee1d843d30a7172e6c91e6a14f5114fbd549b45c2328eab91130a`);
+- publicação da branch/tag no GitHub continua pendente: HTTPS rejeitou a credencial disponível e SSH não possui chave autorizada. Não há confirmação de proteção remota.
 
 ## Modelo configurado
 
