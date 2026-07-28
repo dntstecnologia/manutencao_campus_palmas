@@ -5,30 +5,34 @@ Host: `manutencao-staging.dnts.com.br`
 VPS: `2.25.201.233`
 Diretório preparado: `/docker/manutencao-campus-palmas`
 
-## Estado preparado, sem cutover
+## Estado publicado e verificado
 
 - fonte e runbook transferidos; o commit preparado é registrado em `/docker/manutencao-campus-palmas/.prepared-commit`;
 - `docker compose -f docker-compose.staging.yml config -q`: aprovado;
-- imagem: `manutencao-campus-palmas:pre-staging`;
-- image ID: `sha256:2761c02775c0574325fcb5997dfef62d0dcf2b95113ccf2c271606de52536097`;
-- container isolado, sem Traefik: health `200`, upload JPEG `201`, descrição da OS presente na listagem e tentativa de abertura de OS por `campo` negada com `403`;
+- imagem: `manutencao-campus-palmas-manutencao:latest`;
+- image ID: `sha256:4eef6a88bcf76ed51dcc3ad50780432ce628744c706af550bd9000b755768612`;
+- staging pública em `https://manutencao-staging.dnts.com.br`, com raiz e health `200` e API protegida negando acesso sem sessão;
+- preflight anterior confirmou upload JPEG `201`, descrição da OS presente na listagem e tentativa de abertura de OS por `campo` negada com `403`;
 - runtime confirmado com UID `1000`, diretório de evidências `0700` e arquivo de evidência `0600`;
 - volumes de preflight removidos após o teste;
-- DNS já passa pela Cloudflare, mas o HTTPS público ainda falha no handshake porque o router/certificado de staging não foi ativado;
-- o serviço de staging não foi iniciado.
+- hostname canônico usa um único nível sob `dnts.com.br`, compatível com o certificado de borda da Cloudflare;
+- importação executada duas vezes com resultado idempotente de 60 edificações e 1.149 OSs;
+- persistência confirmada após restart, mantendo 60 edificações e 1.149 OSs;
+- primeira conta administrativa ativada por cadastro HTTPS e promoção auditada, sem trânsito da senha pelo agente;
+- watchdog no-agent `2dff653479bd` executado com estado `ok` e frequência de cinco minutos.
 
-## Gate antes do cutover
+## Gate do cutover
 
 - [x] 40/40 testes locais;
 - [x] revisão independente final sem bloqueadores;
 - [x] build real no VPS;
 - [x] preflight isolado com persistência, upload e RBAC;
 - [x] rollback local validado a partir de arquivo somente leitura;
-- [ ] publicar branch/tag no GitHub e confirmar proteção remota;
-- [ ] obter aprovação explícita para o cutover;
-- [ ] confirmar backup dos volumes imediatamente antes de substituir uma staging existente;
+- [x] publicar branch/tag no GitHub e confirmar proteção remota;
+- [x] obter aprovação explícita para o cutover;
+- [x] confirmar que não existiam volumes anteriores a substituir;
 
-## Cutover, somente após autorização
+## Procedimento reprodutível de cutover
 
 ```bash
 ssh -i /opt/data/.ssh/id_ed25519_diana_host root@2.25.201.233
@@ -67,7 +71,7 @@ docker compose -p manutencao-campus-palmas -f docker-compose.staging.yml run --r
   '
 ```
 
-Conferir o relatório esperado e a listagem. A referência atual é 876 linhas de OS e 869 números distintos; o total importado pode refletir a regra idempotente documentada, não deve ser presumido sem ler o relatório real.
+O relatório executado no cutover leu 1.149 linhas de OS, normalizou 60 edificações e persistiu 1.149 OSs. A segunda execução manteve as mesmas contagens. Não usar a auditoria antiga de 876 registros como total atual da fonte.
 
 ## Verificação pública
 
@@ -97,4 +101,4 @@ Recriar a imagem a partir do artefato e reanexar os volumes preservados. Nunca r
 
 ## Watchdog preparado
 
-Script: `ops/manutencao-staging-watchdog.sh`. Ele é silencioso quando saudável e apenas alerta após duas falhas. Não foi instalado nem agendado porque a staging ainda não foi publicada.
+Script: `ops/manutencao-staging-watchdog.sh`. Ele é silencioso quando saudável e apenas alerta após duas falhas. Está instalado como cron no-agent `2dff653479bd`, a cada cinco minutos, com execução real verificada em estado `ok`.
