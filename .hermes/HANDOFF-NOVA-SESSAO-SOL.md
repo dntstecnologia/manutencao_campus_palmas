@@ -6,7 +6,7 @@ Staging reservado: `manutencao-staging.dnts.com.br`
 
 ## Prompt de retomada
 
-> Trabalhe no projeto `/opt/data/projects/manutencao-campus-palmas` usando GPT-5.6 Sol via `openai-codex`. Leia primeiro `.hermes/HANDOFF-NOVA-SESSAO-SOL.md`, depois `docs/decisoes-mvp.md`, `docs/levantamento-materiais.md` e `.hermes/plans/2026-07-28_155649-saneamento-contexto-continuacao-mvp.md`. A Fatia 5 e a revisão independente final estão concluídas. Prepare a publicação verificável em `manutencao-staging.dnts.com.br`, mas não faça o cutover sem ordem explícita. Preserve rigorosamente a separação entre `pucmpe` e `campo`, não exponha credenciais e não declare nada pronto sem execução e verificação reais.
+> Trabalhe no projeto `/opt/data/projects/manutencao-campus-palmas` usando GPT-5.6 Sol via `openai-codex`. Leia primeiro `.hermes/HANDOFF-NOVA-SESSAO-SOL.md`, depois `docs/decisoes-mvp.md`, `docs/levantamento-materiais.md` e `.hermes/plans/2026-07-28_155649-saneamento-contexto-continuacao-mvp.md`. A staging está publicada e verificada em `manutencao-staging.dnts.com.br`. Preserve rigorosamente a separação entre `pucmpe` e `campo`, não exponha credenciais e não declare mudanças prontas sem execução e verificação reais.
 
 ## Estado verificado na entrega
 
@@ -29,7 +29,9 @@ Resultado real:
 - revisão independente final aprovada sem bloqueadores altos;
 - baseline de código criado no commit `68dd0f3` na branch `baseline/pre-staging-fatia-5-20260728`;
 - tag local `pre-staging-fatia-5-20260728` criada e rollback validado com 40/40 testes a partir do arquivo somente leitura `/opt/data/backups/manutencao-campus-palmas/pre-staging-fatia-5-20260728.tar.gz` (`SHA-256 051f4a50d7bee1d843d30a7172e6c91e6a14f5114fbd549b45c2328eab91130a`);
-- publicação da branch/tag no GitHub continua pendente: HTTPS rejeitou a credencial disponível e SSH não possui chave autorizada. Não há confirmação de proteção remota.
+- GitHub CLI autenticado como `dntstecnologia`; branch/tag de baseline publicadas e verificadas;
+- branch `baseline/pre-staging-fatia-5-20260728` protegida com admins sujeitos às regras, histórico linear, force-push e exclusão bloqueados e branch travada para escrita;
+- staging executa o commit `1f3bdbac3eebe09976cabe2f11eaeb7f9d8df5ed`, marcado por `staging-cutover-20260728`, com PR de entrega aberto em `https://github.com/dntstecnologia/manutencao_campus_palmas/pull/2`.
 
 ## Modelo configurado
 
@@ -48,7 +50,7 @@ O gateway não foi reiniciado dentro da sessão anterior porque isso encerraria 
 - servidor/API: `src/server.js`;
 - persistência e migrações: `src/repository.js`;
 - autenticação: `src/auth-service.js` e `src/security.js`;
-- importação legada: `src/import-work-orders.js` e `src/legacy-workbook.js`;
+- importação legada: `src/import-legacy.js`, `src/xlsx-reader.js` e `src/legacy-normalizer.js`;
 - painel: `public/app.html`, `public/app.css`, `public/app.js`;
 - offline: `public/service-worker.js` e IndexedDB no frontend;
 - testes: `test/*.test.js`;
@@ -120,7 +122,7 @@ Concluído por TDD:
 - evidências em volume privado separado do SQLite;
 - runtime Compose com rootfs somente leitura, `cap_drop`, `no-new-privileges`, limites de CPU/memória/PIDs e healthcheck.
 
-A revisão independente final retornou `passed=true`, sem preocupações de segurança ou erros lógicos bloqueadores. A execução real do container não ocorreu localmente por ausência de Docker Compose/daemon; isso continua como verificação obrigatória no host de staging.
+A revisão independente final retornou `passed=true`, sem preocupações de segurança ou erros lógicos bloqueadores. A execução real do container no VPS passou, incluindo health, upload, RBAC, permissões, importação idempotente e persistência após restart.
 
 ## Requisito visual solicitado pelo Lucas
 
@@ -128,7 +130,7 @@ A versão publicada precisa exibir a descrição da OS diretamente na listagem p
 
 ## Publicação
 
-A staging ainda não foi publicada nem deve ser declarada acessível.
+A staging está publicada em `https://manutencao-staging.dnts.com.br`, com HTTPS e health públicos verificados.
 
 Configuração preparada em `docker-compose.staging.yml`:
 
@@ -139,16 +141,16 @@ Configuração preparada em `docker-compose.staging.yml`:
 
 Configuração e evidências de preflight: `docs/staging-runbook.md`.
 
-Antes de publicar:
+Verificações concluídas no cutover:
 
-- publicar e verificar a branch/tag de baseline no remoto e confirmar rollback;
-- verificar DNS, rede `traefik-public`, HTTPS e health check no VPS;
-- construir e executar a imagem no host, confirmando escrita em `/app/evidence` pelo UID `node`;
-- fazer bootstrap administrativo sem registrar credenciais em arquivo/log;
-- importar base em banco isolado e verificar contagens/integridade;
-- testar login, shell, descrição da OS e fluxo por papéis;
-- provar reinício com persistência do SQLite;
-- manter rollback e backup verificados.
+- branch/tag publicadas, baseline remoto protegido e rollback local validado;
+- DNS, rede `traefik-public`, HTTPS e health verificados no VPS;
+- imagem executada no host, com escrita privada em `/app/evidence` pelo UID `node`;
+- primeira conta administrativa ativada por registro HTTPS e promoção auditada, sem acesso do agente à senha;
+- base importada duas vezes de forma idempotente: 60 edificações e 1.149 OSs;
+- descrição da OS e fluxo por papéis verificados no preflight;
+- restart preservou integralmente SQLite e contagens;
+- watchdog no-agent `2dff653479bd` executado e verificado em estado `ok`.
 
 ## Arquivos-fonte de verdade
 
