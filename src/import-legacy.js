@@ -23,7 +23,9 @@ export function importLegacyXlsx({ repository, filename, now = new Date().toISOS
       facilities: normalized.facilities.length,
       workOrders: normalized.orders.length,
     };
-    repository.recordImportRun({ sourceName: basename(filename), sourceSha256, report, createdAt: now });
+    const sourceName = basename(filename);
+    repository.recordImportRun({ sourceName, sourceSha256, report, createdAt: now });
+    repository.insertAudit({ action: 'legacy.import.completed', detailJson: JSON.stringify({ sourceName, sourceSha256, report }), createdAt: now });
     return report;
   });
 }

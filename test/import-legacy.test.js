@@ -21,6 +21,7 @@ test('imports the delivered OS worksheet idempotently and records an auditable r
   assert.equal(first.workOrders, 876);
   assert.equal(first.placeholdersRemoved, 1);
   assert.equal(repository.countWorkOrders(), 877);
+  assert.equal(repository.listAudit().filter((event) => event.action === 'legacy.import.completed').length, 1);
   assert.ok(repository.getWorkOrderByLegacyKey('row:9999'));
   const second = importLegacyXlsx({ repository, filename: source, now: '2026-07-28T15:01:00Z' });
   assert.equal(second.rowsRead, 1149);
