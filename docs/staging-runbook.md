@@ -16,14 +16,14 @@ Diretório preparado: `/docker/manutencao-campus-palmas`
 - runtime confirmado com UID `1000`, diretório de evidências `0700` e arquivo de evidência `0600`;
 - volumes de preflight removidos após o teste;
 - hostname canônico usa um único nível sob `dnts.com.br`, compatível com o certificado de borda da Cloudflare;
-- importação executada duas vezes com resultado idempotente de 60 edificações e 1.149 OSs;
-- persistência confirmada após restart, mantendo 60 edificações e 1.149 OSs;
+- a fonte oficial validada contém 1.149 linhas físicas, 273 vazias e 876 OSs úteis;
+- a publicação atual deve manter 876 OSs após importação idempotente e restart;
 - primeira conta administrativa ativada por cadastro HTTPS e promoção auditada, sem trânsito da senha pelo agente;
 - watchdog no-agent `2dff653479bd` executado com estado `ok` e frequência de cinco minutos.
 
 ## Gate do cutover
 
-- [x] 40/40 testes locais;
+- [x] 44/44 testes locais;
 - [x] revisão independente final sem bloqueadores;
 - [x] build real no VPS;
 - [x] preflight isolado com persistência, upload e RBAC;
@@ -71,7 +71,7 @@ docker compose -p manutencao-campus-palmas -f docker-compose.staging.yml run --r
   '
 ```
 
-O relatório executado no cutover leu 1.149 linhas de OS, normalizou 60 edificações e persistiu 1.149 OSs. A segunda execução manteve as mesmas contagens. Não usar a auditoria antiga de 876 registros como total atual da fonte.
+O perfil da fonte oficial leu 1.149 linhas físicas na aba `Ordens de Serviço`: 876 registros úteis, 273 linhas totalmente vazias e 75 edificações referenciadas. O importador transacional remove apenas placeholders antigos que correspondam às linhas vazias e preserva edições operacionais, inclusive campos explicitamente limpos. O total esperado após importação idempotente é 876 OSs.
 
 ## Verificação pública
 

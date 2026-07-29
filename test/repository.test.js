@@ -59,20 +59,69 @@ test('repository initializes the owned schema and bootstraps the first admin onl
   assert.equal(approved.status, 'active');
 });
 
-test('repository persists an imported facility and work order idempotently', async (t) => {
+test('repository persists and edits the operational fields of an imported work order', async (t) => {
   const repository = await temporaryRepository(t);
-
   const facility = repository.upsertFacility({ sourceCode: '27', name: 'Edificação de Teste', quadrant: 'Q1' });
-  const inserted = repository.upsertWorkOrder({ legacyKey: 'os:17845:linha:2', sourceNumber: '17845', facilityId: facility.id, description: 'Trocar lâmpada', sourceStatus: 'OS Aberta' });
-  const updated = repository.upsertWorkOrder({ legacyKey: 'os:17845:linha:2', sourceNumber: '17845', facilityId: facility.id, description: 'Trocar lâmpada LED', sourceStatus: 'Em Atendimento' });
+  const inserted = repository.upsertWorkOrder({
+    legacyKey: 'os:17845:linha:2', sourceNumber: '17845', facilityId: facility.id,
+    description: 'Trocar lâmpada', sourceStatus: 'OS Aberta', originalStatus: 'Aberta', location: 'Sala 10',
+    category: 'Elétrica ou Iluminação', requester: 'Direção', serviceRequestNumber: 'SC-10',
+    serviceRequestStatus: 'Solicitada', serviceRequestValueCents: 120050, sourceCreatedAt: '2026-05-07T10:00:00',
+    serviceStartedAt: null, team: null, concludedAt: null, lastUpdatedBy: 'Importação', legacyHistory: 'Criada',
+    fieldResponsible: null, scheduledDate: null, assignedBy: null, legacyAssignedAt: null,
+  });
+  const updated = repository.updateWorkOrder(inserted.id, {
+    description: 'Trocar lâmpada LED', sourceStatus: 'Em Atendimento', location: 'Sala 11',
+    category: 'Elétrica ou Iluminação', requester: 'Direção do câmpus', serviceStartedAt: '2026-07-28',
+    team: 'Equipe Alfa', concludedAt: null,
+  });
 
-  assert.equal(inserted.id, updated.id);
   assert.equal(repository.countWorkOrders(), 1);
-  assert.equal(repository.getWorkOrder(updated.id).description, 'Trocar lâmpada LED');
-  assert.deepEqual(repository.listWorkOrders(), [{ id: updated.id, sourceNumber: '17845', description: 'Trocar lâmpada LED', sourceStatus: 'Em Atendimento', facilityName: 'Edificação de Teste', quadrant: 'Q1' }]);
+  assert.deepEqual(updated, {
+    id: inserted.id, legacyKey: 'os:17845:linha:2', sourceNumber: '17845', facilityId: facility.id,
+    facilityCode: '27', facilityName: 'Edificação de Teste', quadrant: 'Q1', description: 'Trocar lâmpada LED',
+    sourceStatus: 'Em Atendimento', originalStatus: 'Aberta', location: 'Sala 11', category: 'Elétrica ou Iluminação',
+    requester: 'Direção do câmpus', serviceRequestNumber: 'SC-10', serviceRequestStatus: 'Solicitada',
+    serviceRequestValueCents: 120050, sourceCreatedAt: '2026-05-07T10:00:00', serviceStartedAt: '2026-07-28',
+    team: 'Equipe Alfa', concludedAt: null, lastUpdatedBy: 'Importação', legacyHistory: 'Criada',
+    fieldResponsible: null, scheduledDate: null, assignedBy: null, legacyAssignedAt: null,
+  });
+  repository.upsertWorkOrder({
+    legacyKey: 'os:17845:linha:2', sourceNumber: '17845', facilityId: facility.id,
+    description: 'Descrição antiga da planilha', sourceStatus: 'OS Aberta', originalStatus: 'Aberta', location: 'Sala 10',
+    category: 'Elétrica ou Iluminação', requester: 'Solicitante antigo', serviceRequestNumber: 'SC-10',
+    serviceRequestStatus: 'Solicitada', serviceRequestValueCents: 120050, sourceCreatedAt: '2026-05-07T10:00:00',
+    serviceStartedAt: null, team: null, concludedAt: null, lastUpdatedBy: 'Importação', legacyHistory: 'Criada',
+    fieldResponsible: null, scheduledDate: null, assignedBy: null, legacyAssignedAt: null,
+  });
+  assert.equal(repository.getWorkOrder(inserted.id).description, 'Trocar lâmpada LED');
+  assert.equal(repository.getWorkOrder(inserted.id).sourceStatus, 'Em Atendimento');
+  assert.equal(repository.getWorkOrder(inserted.id).requester, 'Direção do câmpus');
+  assert.deepEqual(repository.listWorkOrders(), [updated]);
+  repository.updateWorkOrder(inserted.id, { requester: null, location: null, lastUpdatedBy: 'Editora Local' });
+  repository.upsertWorkOrder({
+    legacyKey: 'os:17845:linha:2', sourceNumber: '17845', facilityId: facility.id,
+    description: 'Descrição antiga da planilha', sourceStatus: 'OS Aberta', originalStatus: 'Aberta', location: 'Sala 10',
+    category: 'Elétrica ou Iluminação', requester: 'Solicitante antigo', lastUpdatedBy: 'Importação',
+  });
+  const clearedAfterReimport = repository.getWorkOrder(inserted.id);
+  assert.equal(clearedAfterReimport.requester, null);
+  assert.equal(clearedAfterReimport.location, null);
+  assert.equal(clearedAfterReimport.lastUpdatedBy, 'Editora Local');
   const run = repository.recordImportRun({ sourceName: 'ordens.xlsx', sourceSha256: 'a'.repeat(64), report: { rowsRead: 2, workOrders: 1 }, createdAt: '2026-07-28T12:00:00Z' });
   assert.equal(run.sourceName, 'ordens.xlsx');
   assert.deepEqual(run.report, { rowsRead: 2, workOrders: 1 });
+});
+
+test('repository rolls back a mutation when its audit event cannot be persisted', async (t) => {
+  const repository = await temporaryRepository(t);
+  const order = repository.createWorkOrder({ description: 'Descrição original' });
+  assert.throws(() => repository.transaction(() => {
+    repository.updateWorkOrder(order.id, { description: 'Não deve persistir' });
+    repository.insertAudit({ action: 'work_order.updated', actorUserId: 999_999, workOrderId: order.id, createdAt: '2026-07-28T12:00:00Z' });
+  }));
+  assert.equal(repository.getWorkOrder(order.id).description, 'Descrição original');
+  assert.equal(repository.listAudit().length, 0);
 });
 
 test('repository assigns a work order to an internal field user and exposes it in their queue', async (t) => {
@@ -82,13 +131,15 @@ test('repository assigns a work order to an internal field user and exposes it i
   const workOrder = repository.createWorkOrder({ description: 'Reparar porta do Bloco A' });
   repository.assignWorkOrder({ workOrderId: workOrder.id, userId: fieldUser.id });
   repository.assignWorkOrder({ workOrderId: workOrder.id, userId: helper.id });
+  repository.acceptWorkOrderAssignment({ workOrderId: workOrder.id, userId: fieldUser.id });
   const survey = repository.createMaterialSurvey({ workOrderId: workOrder.id, actorUserId: fieldUser.id, inspectionNote: 'Necessita vidro e chaveiro', items: [{ kind: 'material', description: 'Vidro 4mm', quantity: 2, unit: 'm²' }, { kind: 'servico_terceirizado', description: 'Chaveiro', quantity: 1, unit: 'serviço' }] });
   assert.equal(survey.status, 'aguardando_orcamento');
   assert.equal(repository.getWorkOrder(workOrder.id).sourceStatus, 'aguardando_orcamento');
   const budget = repository.createBudgetProposal({ workOrderId: workOrder.id, authorUserId: fieldUser.id, totalCents: 125000, notes: 'Cotação inicial', attachmentKeys: ['private/budget-1.pdf'] });
   assert.deepEqual(budget, { version: 1, status: 'em_analise' });
-  const review = repository.reviewBudgetProposal({ workOrderId: workOrder.id, version: 1, reviewerUserId: helper.id, decision: 'ajustes_solicitados', comment: 'Apresente cotação do chaveiro.' });
-  assert.deepEqual(review, { version: 1, status: 'ajustes_solicitados' });
+  const review = repository.reviewBudgetProposal({ workOrderId: workOrder.id, version: 1, reviewerUserId: helper.id, decision: 'aprovada', comment: 'Cotação conferida.' });
+  assert.deepEqual(review, { version: 1, status: 'aprovada' });
+  assert.equal(repository.releaseWorkOrderExecution(workOrder.id).sourceStatus, 'em_atendimento');
 
   repository.assignWorkOrder({ workOrderId: workOrder.id, userId: fieldUser.id });
   repository.assignWorkOrder({ workOrderId: workOrder.id, userId: helper.id });

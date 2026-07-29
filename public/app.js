@@ -1,282 +1,109 @@
-let selectedOrderId = null;
-let currentUser = null;
+const S={user:null,orders:[],users:[],activeOrder:null,fieldOrders:[],toastTimer:null};
+const EDIT_ROLES=new Set(['administrador','encarregado','pucmpe']);
+const REVIEW_ROLES=new Set(['administrador','pucmpe']);
+const COLORS=['#e2762d','#2383b8','#e7b53b','#ca3e47','#168760','#7e61a9','#22a6b3'];
+const KCOLS=[
+  {title:'OS Aberta',color:'#757575',background:'#F5F5F5',statuses:['OS Aberta','pendente']},
+  {title:'Em Atendimento',color:'#E65100',background:'#FFF3E0',statuses:['Em Atendimento','em_atendimento']},
+  {title:'Material / Fornec.',color:'#F9A825',background:'#FFFDE7',statuses:['Material Solicitado','Material Disponível','aguardando_orcamento','aguardando_aquisicao']},
+  {title:'Pendências',color:'#C62828',background:'#FFEBEE',statuses:['Pendente de Material','Pendente Outros','Pendente Solicitante']},
+  {title:'Concluída',color:'#2E7D32',background:'#E8F5E9',statuses:['Concluída','concluida','Cancelada','cancelada'],dropStatus:null},
+];
+const $=(selector,root=document)=>root.querySelector(selector);
+const $$=(selector,root=document)=>[...root.querySelectorAll(selector)];
+const esc=(value)=>String(value??'').replace(/[&<>'"]/g,(char)=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[char]));
 
-async function request(url, options = {}) {
-  const response = await fetch(url, options);
-  const body = await response.json();
-  if (!response.ok) throw new Error(body.message || 'Não foi possível concluir a solicitação.');
-  return body;
+async function request(url,options={}){
+  const response=await fetch(url,{...options,headers:{...(options.body && !(options.body instanceof Blob)?{'content-type':'application/json'}:{}),...(options.headers||{})}});
+  const type=response.headers.get('content-type')||''; const body=type.includes('json')?await response.json():await response.text();
+  if(!response.ok)throw new Error(body.message||'Não foi possível concluir a operação.'); return body;
 }
+function toast(message,error=false){const el=$('#notice');el.textContent=message;el.className=`toast show${error?' error':''}`;clearTimeout(S.toastTimer);S.toastTimer=setTimeout(()=>el.className='toast',4000)}
+function statusClass(value){const s=String(value||'').toLowerCase();if(s.includes('conclu'))return'status-done';if(s.includes('atend')||s.includes('material disponível'))return'status-progress';if(s.includes('pend')||s.includes('aguard'))return'status-pending';return'status-open'}
+function statusLabel(value){const labels={pendente:'OS Aberta',em_atendimento:'Em Atendimento',aguardando_orcamento:'Material Solicitado',aguardando_aquisicao:'Pendente de Material',concluida:'Concluída',cancelada:'Cancelada'};return labels[value]||value||'OS Aberta'}
+function statusGroup(value){const s=statusLabel(value);if(s==='OS Aberta')return'open';if(s==='Em Atendimento')return'progress';if(s==='Concluída'||s==='Cancelada')return'done';return'pending'}
+function pct(value,total){return total?Math.round(value*100/total):0}
+function formatDate(value){if(!value)return'—';const text=String(value);if(/^\d{4}-\d{2}-\d{2}/.test(text)){const [y,m,d]=text.slice(0,10).split('-');return`${d}/${m}/${y}`;}return text}
+function canEdit(){return EDIT_ROLES.has(S.user?.role)}
+function options(values,placeholder){return`<option value="">${esc(placeholder)}</option>${values.map(value=>`<option value="${esc(value)}">${esc(value)}</option>`).join('')}`}
+function unique(key){return[...new Set(S.orders.map(order=>order[key]).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),'pt-BR'))}
+function countBy(rows,keyFn){const counts=new Map();for(const row of rows){const key=keyFn(row)||'Não informado';counts.set(key,(counts.get(key)||0)+1)}return[...counts].sort((a,b)=>b[1]-a[1])}
 
-function showNotice(message) {
-  document.querySelector('#notice').textContent = message;
+function setupFilters(){
+  const categories=unique('category'),statuses=unique('sourceStatus').map(statusLabel),buildings=unique('facilityName');
+  const fill=(selector,html)=>{const select=$(selector),current=select.value;select.innerHTML=html;if([...select.options].some(option=>option.value===current))select.value=current;};
+  fill('#overview-category',options(categories,'Todas'));fill('#order-category',options(categories,'Todas'));fill('#kanban-category',options(categories,'Todas as áreas'));
+  fill('#overview-status',options(statuses,'Todos'));fill('#order-status',options(statuses,'Todos'));
+  fill('#order-building',options(buildings,'Todos'));fill('#kanban-building',options(buildings,'Todos os prédios'));
+  $('#category-options').innerHTML=categories.map(x=>`<option value="${esc(x)}">`).join('');
 }
-
-function canManageOrders() {
-  return ['administrador', 'encarregado', 'pucmpe'].includes(currentUser.role);
+function overviewRows(){const q=$('#overview-quadrant').value,a=$('#overview-category').value,s=$('#overview-status').value;return S.orders.filter(o=>(!q||o.quadrant===q)&&(!a||o.category===a)&&(!s||statusLabel(o.sourceStatus)===s))}
+function renderBars(selector,entries,color='#0b5d9b',limit=25){const el=$(selector);if(!entries.length){el.innerHTML='<p class="empty">Nenhuma OS com esses filtros</p>';return}const max=Math.max(...entries.map(([,n])=>n),1),barClass=color==='#138a65'?'bar-green':color==='#ca3e47'?'bar-red':'bar-blue';el.innerHTML=entries.slice(0,limit).map(([name,n])=>`<div class="bar-row"><span class="name" title="${esc(name)}">${esc(name)}</span><div class="track"><div class="fill ${barClass} w-${Math.round(n*100/max)}"></div></div><strong>${n}</strong></div>`).join('')}
+function renderOverview(){
+  const rows=overviewRows(),total=rows.length,groups={open:0,progress:0,pending:0,done:0};rows.forEach(o=>groups[statusGroup(o.sourceStatus)]++);
+  const metrics=[['Total OSs',total,'todos os status','metric-total'],['OS Aberta',groups.open,`${pct(groups.open,total)}%`,'metric-open'],['Em Atendimento',groups.progress,`${pct(groups.progress,total)}%`,'metric-progress'],['Pendências',groups.pending,`${pct(groups.pending,total)}%`,'metric-pending'],['Concluídas',groups.done,`${pct(groups.done,total)}%`,'metric-done']];
+  $('#metricCards').innerHTML=metrics.map(([label,value,meta,colorClass])=>`<article class="metric ${colorClass}"><div class="label">${label}</div><div class="value">${value}</div><div class="meta">${meta}</div></article>`).join('');
+  const status=countBy(rows,o=>statusLabel(o.sourceStatus));const sum=status.reduce((a,x)=>a+x[1],0)||1;let offset=0;const segments=status.map(([,n],i)=>{const length=n*100/sum,segment=`<circle class="donut-segment color-${i%COLORS.length}" cx="20" cy="20" r="15.9155" pathLength="100" stroke-dasharray="${length} ${100-length}" stroke-dashoffset="${-offset}"></circle>`;offset+=length;return segment}).join('');
+  $('#status-chart').innerHTML=status.length?`<div class="donut-wrap"><svg class="donut" viewBox="0 0 40 40" role="img" aria-label="Distribuição por status"><circle class="donut-base" cx="20" cy="20" r="15.9155"></circle>${segments}</svg><div class="legend">${status.map(([name,n],i)=>`<div class="legend-row"><i class="color-${i%COLORS.length}"></i><span>${esc(name)}</span><strong>${n}</strong></div>`).join('')}</div></div>`:'<p class="empty">Nenhuma OS com esses filtros</p>';
+  renderBars('#category-chart',countBy(rows,o=>o.category),'#0b5d9b');const buildings=countBy(rows,o=>o.facilityName);$('#building-subtitle').textContent=`${buildings.length} prédios`;renderBars('#building-chart',buildings,'#138a65',60);
 }
-
-function canViewProductivity() {
-  return ['administrador', 'encarregado'].includes(currentUser.role);
+function renderQuadrants(){
+  const meta={Q1:['Nordeste','q-q1'],Q2:['Noroeste','q-q2'],Q3:['Sudoeste','q-q3'],Q4:['Sudeste','q-q4']};
+  $('#quadrant-cards').innerHTML=Object.entries(meta).map(([q,[name,colorClass]])=>{const rows=S.orders.filter(o=>o.quadrant===q),g={open:0,progress:0,pending:0,done:0};rows.forEach(o=>g[statusGroup(o.sourceStatus)]++);return`<article class="quadrant ${colorClass}"><header><strong>${q}</strong><span>${name}</span></header><div class="qstats"><div class="qstat"><small>OS aberta</small><b>${g.open}</b></div><div class="qstat"><small>Em atend.</small><b>${g.progress}</b></div><div class="qstat"><small>Pendências</small><b>${g.pending}</b></div><div class="qstat"><small>Concluídas</small><b>${g.done}</b></div></div></article>`}).join('');
+  renderBars('#quadrant-chart',countBy(S.orders.filter(o=>statusGroup(o.sourceStatus)!=='done'),o=>`${o.quadrant||'S/Q'} · ${o.category||'Não informado'}`),'#ca3e47',40);
 }
+function filteredOrders(){const term=$('#order-search').value.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu,''),q=$('#order-quadrant').value,s=$('#order-status').value,a=$('#order-category').value,b=$('#order-building').value;return S.orders.filter(o=>{const hay=[o.sourceNumber,o.facilityName,o.location,o.description,o.requester,o.team].join(' ').toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu,'');return(!term||hay.includes(term))&&(!q||o.quadrant===q)&&(!s||statusLabel(o.sourceStatus)===s)&&(!a||o.category===a)&&(!b||o.facilityName===b)})}
+function renderOrders(){const rows=filteredOrders();$('#order-count').textContent=`${rows.length} registro(s)`;$('#orders').innerHTML=rows.length?rows.map(o=>`<tr><td>${esc(o.quadrant||'—')}</td><td>${esc(o.facilityCode||'—')}</td><td><strong>${esc(o.sourceNumber||'Sem número')}</strong></td><td>${esc(o.facilityName||'—')}</td><td>${esc(o.location||'—')}</td><td>${esc(o.category||'—')}</td><td>${esc(o.originalStatus||'—')}</td><td><span class="status-pill ${statusClass(o.sourceStatus)}">${esc(statusLabel(o.sourceStatus))}</span></td><td>${esc(formatDate(o.serviceStartedAt))}</td><td>${esc(o.team||'—')}</td><td>${esc(formatDate(o.concludedAt))}</td><td class="desc">${esc(o.description)}</td><td>${esc(formatDate(o.sourceCreatedAt))}</td><td><button class="edit-button" data-edit="${o.id}">${canEdit()?'Editar':'Ver'}</button></td></tr>`).join(''):'<tr><td colspan="14" class="empty">Nenhuma OS encontrada.</td></tr>'}
+function renderKanban(){const q=$('#kanban-quadrant').value,b=$('#kanban-building').value,a=$('#kanban-category').value,rows=S.orders.filter(o=>(!q||o.quadrant===q)&&(!b||o.facilityName===b)&&(!a||o.category===a));$('#kanban-board').innerHTML=KCOLS.map((col,index)=>{const cards=rows.filter(o=>col.statuses.includes(o.sourceStatus)||col.statuses.includes(statusLabel(o.sourceStatus)));return`<section class="kanban-column col-${index}" data-column="${index}"><h3>${col.title}<span>${cards.length}</span></h3><div class="kanban-list">${cards.length?cards.map(o=>`<article class="kanban-card" draggable="${canEdit()}" data-order="${o.id}"><strong>OS ${esc(o.sourceNumber||o.id)} · ${esc(o.quadrant||'—')}</strong><p><b>${esc(o.facilityName||'Sem prédio')}</b></p><p>${esc(o.location||'Local não informado')}</p><p>${esc(o.description)}</p></article>`).join(''):'<p class="empty">Nenhuma OS</p>'}</div></section>`}).join('')}
+function renderAll(){setupFilters();renderOverview();renderQuadrants();renderOrders();renderKanban();$('#last-sync').textContent=`Atualizado ${new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`}
 
-function offlineDb() {
-  return new Promise((resolve, reject) => {
-    const open = indexedDB.open('manutencao-offline', 1);
-    open.onupgradeneeded = () => open.result.createObjectStore('completions', { keyPath: 'id', autoIncrement: true });
-    open.onsuccess = () => resolve(open.result);
-    open.onerror = () => reject(open.error);
-  });
+function openOrder(id){const order=S.orders.find(o=>o.id===Number(id));if(!order)return;S.activeOrder=order;const form=$('#edit-order-form');form.dataset.workOrderId=order.id;$('#order-dialog-title').textContent=`OS ${order.sourceNumber||order.id}`;$('#order-readonly').innerHTML=[['Quadrante',order.quadrant],['Código',order.facilityCode],['Prédio',order.facilityName],['Status Original',order.originalStatus],['SC nº',order.serviceRequestNumber],['SC Status',order.serviceRequestStatus],['SC Valor',order.serviceRequestValueCents==null?null:(order.serviceRequestValueCents/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})],['Criado em',formatDate(order.sourceCreatedAt)]].map(([a,b])=>`<div class="info-item"><small>${a}</small><strong>${esc(b||'—')}</strong></div>`).join('');
+  for(const name of ['description','sourceStatus','location','category','requester','serviceStartedAt','team','concludedAt']){const input=form.elements[name];if(input)input.value=name==='sourceStatus'?statusLabel(order[name]):order[name]||''}
+  $$('#os-edit-fields input,#os-edit-fields select,#os-edit-fields textarea').forEach(el=>el.disabled=!canEdit());form.querySelector('.modal-actions .primary').hidden=!canEdit();$('#assignment-section').hidden=!['administrador','encarregado'].includes(S.user.role);$('#budget-panel').hidden=!canEdit();$('#order-dialog').showModal();loadBudgets(order.id).catch(e=>toast(e.message,true));}
+async function saveOrder(event){event.preventDefault();const form=event.currentTarget,id=Number(form.dataset.workOrderId),original=S.orders.find(o=>o.id===id),body={};for(const name of ['description','location','category','requester','serviceStartedAt','team','concludedAt']){const value=form.elements[name].value||null,previous=original?.[name]||null;if(value!==previous)body[name]=value}let workOrder=original;if(Object.keys(body).length)({workOrder}=await request(`/api/work-orders/${id}`,{method:'PATCH',body:JSON.stringify(body)}));const selectedStatus=form.elements.sourceStatus.value;if(selectedStatus&&selectedStatus!==statusLabel(original?.sourceStatus)){({workOrder}=await request(`/api/work-orders/${id}/status`,{method:'POST',body:JSON.stringify({sourceStatus:selectedStatus})}))}const index=S.orders.findIndex(o=>o.id===id);S.orders[index]=workOrder;$('#order-dialog').close();renderAll();toast('OS atualizada e auditada.')}
+async function assignOrder(){const form=$('#edit-order-form'),userId=Number($('#assignment-user').value);if(!userId)return toast('Selecione um colaborador.',true);await request(`/api/work-orders/${form.dataset.workOrderId}/assign`,{method:'POST',body:JSON.stringify({userId})});toast('OS atribuída à equipe de campo.')}
+async function createOrder(event){event.preventDefault();const form=event.currentTarget,body=Object.fromEntries(new FormData(form));const {workOrder}=await request('/api/work-orders',{method:'POST',body:JSON.stringify(body)});S.orders.push(workOrder);form.reset();$('#new-order-dialog').close();renderAll();toast('Nova OS criada.')}
+
+async function loadBudgets(id){if(!canEdit())return;const {budgets}=await request(`/api/work-orders/${id}/budgets`);$('#budget-order-label').textContent=`Histórico de versões da OS ${S.activeOrder?.sourceNumber||id}.`;$('#budget-list').innerHTML=budgets.length?budgets.map(b=>`<button type="button" class="card-action" data-budget="${b.version}">Versão ${b.version} · ${esc(b.status)}${b.totalCents==null?'':` · ${(b.totalCents/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}`}</button>`).join(' '):'<p>Nenhum orçamento registrado.</p>'}
+async function submitBudget(){const details=$('#new-budget'),rawTotal=details.querySelector('[name=totalCents]').value,body={totalCents:rawTotal===''?null:Number(rawTotal),notes:details.querySelector('[name=notes]').value,attachmentKeys:details.querySelector('[name=attachmentKeys]').value.split('\n').map(x=>x.trim()).filter(Boolean)};await request(`/api/work-orders/${S.activeOrder.id}/budgets`,{method:'POST',body:JSON.stringify(body)});details.querySelectorAll('input,textarea').forEach(x=>x.value='');await loadBudgets(S.activeOrder.id);toast('Orçamento enviado.')}
+async function openBudget(version){const {budget}=await request(`/api/work-orders/${S.activeOrder.id}/budgets/${version}`);const form=$('#review-budget-form');form.dataset.version=version;$('#budget-detail').textContent=`Versão ${version} · ${budget.notes} · ${budget.totalCents==null?'sem valor':(budget.totalCents/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}`;form.querySelector('button.primary').hidden=!REVIEW_ROLES.has(S.user.role);$('#budget-dialog').showModal()}
+async function reviewBudget(event){event.preventDefault();const form=event.currentTarget,body=Object.fromEntries(new FormData(form));await request(`/api/work-orders/${S.activeOrder.id}/budgets/${form.dataset.version}/reviews`,{method:'POST',body:JSON.stringify(body)});$('#budget-dialog').close();await loadBudgets(S.activeOrder.id);toast('Revisão registrada.')}
+
+async function loadUsers(){if(!['administrador','encarregado'].includes(S.user.role))return;const data=await request(S.user.role==='administrador'?'/api/admin/users':'/api/field-users');S.users=data.users;const fieldUsers=S.user.role==='administrador'?S.users.filter(u=>u.role==='campo'&&u.status==='active'):S.users;$('#assignment-user').innerHTML='<option value="">Escolha um colaborador</option>'+fieldUsers.map(u=>`<option value="${u.id}">${esc(u.name)}</option>`).join('');if(S.user.role==='administrador')renderUsers()}
+function renderUsers(){const roles=['administrador','encarregado','pucmpe','campo','visualizador'];$('#users').innerHTML=S.users.map(u=>`<tr><td>${esc(u.name)}</td><td>${esc(u.email)}</td><td>${esc(u.status)}</td><td><select data-role="${u.id}">${roles.map(r=>`<option value="${r}"${r===u.role?' selected':''}>${r}</option>`).join('')}</select></td><td><button class="card-action" data-approve="${u.id}">${u.status==='pending'?'Aprovar':'Atualizar'}</button></td></tr>`).join('')}
+async function approveUser(id){const role=$(`[data-role="${id}"]`).value;await request(`/api/admin/users/${id}/approve`,{method:'POST',body:JSON.stringify({role})});await loadUsers();toast('Acesso atualizado.')}
+
+async function loadProductivity(event){event?.preventDefault();const form=$('#productivity-form'),params=new URLSearchParams(new FormData(form));const report=await request(`/api/reports/field-productivity?${params}`);$('#productivity-team').textContent=`Equipe: ${report.team.completedActivities} atividades em ${report.team.completedWorkOrders} OSs.`;renderBars('#productivity-chart',report.weeks.map(w=>[formatDate(w.weekStart),w.completedActivities]),'#0b5d9b');$('#productivity-people').innerHTML=report.people.map(p=>`<tr><td>${esc(p.name)}</td><td>${p.completedActivities}</td></tr>`).join('')}
+
+async function loadField(){const {workOrders}=await request('/api/field/work-orders');S.fieldOrders=workOrders;$('#field-orders').innerHTML=workOrders.length?workOrders.map(o=>`<article class="field-card"><h3>OS ${esc(o.sourceNumber||o.id)}</h3><p>${esc(o.description)}</p><span class="status-pill ${statusClass(o.sourceStatus)}">${esc(statusLabel(o.sourceStatus))}</span><div class="actions">${o.assignmentStatus==='atribuida'?`<button data-accept="${o.id}">Aceitar OS</button>`:''}${o.assignmentStatus==='aceita'?`<button data-survey="${o.id}">Registrar levantamento</button><button data-complete="${o.id}">Concluir OS</button>`:''}</div></article>`).join(''):'<p class="empty">Nenhuma OS atribuída.</p>';await updatePendingSync()}
+async function acceptOrder(id){await request(`/api/work-orders/${id}/accept`,{method:'POST'});await loadField();toast('OS aceita.')}
+function showFieldDialog(kind,id){const dialog=$(`#${kind}-dialog`),form=dialog.querySelector('form');form.dataset.workOrderId=id;dialog.showModal()}
+async function saveSurvey(event){event.preventDefault();const form=event.currentTarget,d=Object.fromEntries(new FormData(form));await request(`/api/work-orders/${form.dataset.workOrderId}/material-surveys`,{method:'POST',body:JSON.stringify({inspectionNote:d.inspectionNote,items:[{kind:d.kind,description:d.description,quantity:Number(d.quantity),unit:d.unit}]})});$('#survey-dialog').close();form.reset();await loadField();toast('Levantamento registrado.')}
+function captureLocation(){return new Promise((resolve,reject)=>navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>resolve({latitude:p.coords.latitude,longitude:p.coords.longitude,accuracyMeters:p.coords.accuracy,capturedAt:new Date(p.timestamp).toISOString()}),reject,{enableHighAccuracy:true,timeout:15000}):reject(new Error('Geolocalização indisponível.')))}
+async function saveCompletion(event){event.preventDefault();const form=event.currentTarget,id=Number(form.dataset.workOrderId);try{$('#location-status').textContent='Capturando localização…';const location=await captureLocation();if(location.accuracyMeters>100)throw new Error('A precisão do GPS está acima de 100 m. Vá para uma área com melhor sinal e tente novamente.');$('#location-pin').hidden=false;$('#location-pin').href=`https://www.openstreetmap.org/?mlat=${location.latitude}&mlon=${location.longitude}#map=18/${location.latitude}/${location.longitude}`;$('#location-pin').textContent='Ver localização capturada';const record={userId:S.user.id,workOrderId:id,executionNote:form.elements.executionNote.value,files:[...form.elements.files.files],location,evidence:[],uploadedCount:0,queuedAt:new Date().toISOString()};record.id=await queueOffline(record);if(!navigator.onLine){$('#completion-dialog').close();form.reset();toast('Baixa, fotos e GPS guardados neste dispositivo para sincronização posterior.');await updatePendingSync();return;}try{await sendCompletion(record);await deleteOffline(record.id);$('#completion-dialog').close();form.reset();await loadField();toast('OS concluída com evidências e GPS.')}catch(error){toast(error instanceof TypeError?'Falha de conexão: baixa, fotos e GPS preservados para sincronização.':`A baixa pendente precisa de revisão: ${error.message}`,true);await updatePendingSync()}}catch(error){toast(error.message,true)}}
+function openOfflineDb(){return new Promise((resolve,reject)=>{const req=indexedDB.open('manutencao-offline',2);req.onupgradeneeded=event=>{const db=req.result,tx=event.target.transaction,completions=db.objectStoreNames.contains('completions')?tx.objectStore('completions'):db.createObjectStore('completions',{keyPath:'id',autoIncrement:true});if(db.objectStoreNames.contains('pending')){const cursor=tx.objectStore('pending').openCursor();cursor.onsuccess=()=>{const current=cursor.result;if(!current)return;const {id,...legacy}=current.value;completions.add({...legacy,workOrderId:Number(id),legacyPending:true});current.continue()}}};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
+async function queueOffline(item){const db=await openOfflineDb();return new Promise((resolve,reject)=>{const req=db.transaction('completions','readwrite').objectStore('completions').add(item);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
+async function putOffline(item){const db=await openOfflineDb();await new Promise((resolve,reject)=>{const req=db.transaction('completions','readwrite').objectStore('completions').put(item);req.onsuccess=resolve;req.onerror=()=>reject(req.error)})}
+async function deleteOffline(id){const db=await openOfflineDb();await new Promise((resolve,reject)=>{const req=db.transaction('completions','readwrite').objectStore('completions').delete(id);req.onsuccess=resolve;req.onerror=()=>reject(req.error)})}
+async function pendingOffline(){const db=await openOfflineDb();return new Promise((resolve,reject)=>{const req=db.transaction('completions').objectStore('completions').getAll();req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
+async function sendCompletion(record){const evidence=[...(record.evidence||[])],files=[...(record.files||[])];for(let index=record.uploadedCount||0;index<files.length;index++){const file=files[index],result=await request(`/api/work-orders/${record.workOrderId}/evidence`,{method:'POST',headers:{'content-type':file.type,'x-file-name':file.name},body:file});evidence.push(result.evidence.storageKey);record.evidence=evidence;record.uploadedCount=index+1;await putOffline(record)}await request(`/api/work-orders/${record.workOrderId}/complete`,{method:'POST',body:JSON.stringify({executionNote:record.executionNote,evidence,location:record.location})})}
+async function syncPendingCompletions(){if(!navigator.onLine||S.user?.role!=='campo')return updatePendingSync();for(const record of await pendingOffline()){if(record.userId!==S.user.id)continue;try{await sendCompletion(record);await deleteOffline(record.id)}catch(error){toast(`A baixa pendente da OS ${record.workOrderId} precisa de revisão: ${error.message}`,true);break}}await updatePendingSync();if(S.user?.role==='campo')await loadField()}
+async function updatePendingSync(){const pending=await pendingOffline(),review=pending.filter(record=>record.legacyPending).length;$('#pending-sync').textContent=review?`Sincronizações pendentes: ${pending.length} (${review} exigem revisão).`:`Sincronizações pendentes: ${pending.length}`}
+
+function bind(){
+  $$('.nav-tab').forEach(button=>button.onclick=()=>{$$('.nav-tab').forEach(x=>x.classList.toggle('active',x===button));$$('.page').forEach(page=>page.classList.toggle('active',page.id===`page-${button.dataset.page}`));if(button.dataset.page==='field')loadField().catch(e=>toast(e.message,true))});
+  for(const id of ['overview-quadrant','overview-category','overview-status'])$(`#${id}`).onchange=renderOverview;$('#clear-overview').onclick=()=>{for(const id of ['overview-quadrant','overview-category','overview-status'])$(`#${id}`).value='';renderOverview()};
+  for(const id of ['order-search','order-quadrant','order-status','order-category','order-building'])$(`#${id}`).oninput=renderOrders;
+  for(const id of ['kanban-quadrant','kanban-building','kanban-category'])$(`#${id}`).onchange=renderKanban;
+  $('#orders').onclick=e=>{const button=e.target.closest('[data-edit]');if(button)openOrder(button.dataset.edit)};$('#kanban-board').onclick=e=>{const card=e.target.closest('[data-order]');if(card)openOrder(card.dataset.order)};
+  $('#kanban-board').ondragstart=e=>{const card=e.target.closest('[data-order]');if(card)e.dataTransfer.setData('text/plain',card.dataset.order)};$('#kanban-board').ondragover=e=>{const column=e.target.closest('.kanban-column');if(column&&KCOLS[Number(column.dataset.column)].dropStatus!==null)e.preventDefault()};$('#kanban-board').ondrop=async e=>{e.preventDefault();try{const column=e.target.closest('.kanban-column'),id=Number(e.dataTransfer.getData('text/plain'));if(!column||!id||!canEdit())return;const col=KCOLS[Number(column.dataset.column)],sourceStatus=col.dropStatus??col.statuses[0];if(col.dropStatus===null)return toast('A conclusão exige aceite, evidências e GPS na fila de campo.',true);const {workOrder}=await request(`/api/work-orders/${id}/status`,{method:'POST',body:JSON.stringify({sourceStatus})});S.orders[S.orders.findIndex(o=>o.id===id)]=workOrder;renderAll();toast('Status atualizado pelo quadro.')}catch(error){toast(error.message,true)}};
+  $('#edit-order-form').onsubmit=e=>saveOrder(e).catch(err=>toast(err.message,true));$('#assign-button').onclick=()=>assignOrder().catch(e=>toast(e.message,true));$('#new-order-form').onsubmit=e=>createOrder(e).catch(err=>toast(err.message,true));$('#new-order-button').onclick=()=>$('#new-order-dialog').showModal();
+  $('#submit-budget').onclick=()=>submitBudget().catch(e=>toast(e.message,true));$('#budget-list').onclick=e=>{const b=e.target.closest('[data-budget]');if(b)openBudget(b.dataset.budget).catch(x=>toast(x.message,true))};$('#review-budget-form').onsubmit=e=>reviewBudget(e).catch(x=>toast(x.message,true));
+  $('#admin-users').onclick=()=>{$('#users-dialog').showModal();renderUsers()};$('#users').onclick=e=>{const b=e.target.closest('[data-approve]');if(b)approveUser(b.dataset.approve).catch(x=>toast(x.message,true))};
+  $('#productivity-form').onsubmit=e=>loadProductivity(e).catch(x=>toast(x.message,true));$('#field-orders').onclick=e=>{const a=e.target.closest('[data-accept]'),s=e.target.closest('[data-survey]'),c=e.target.closest('[data-complete]');if(a)acceptOrder(a.dataset.accept).catch(x=>toast(x.message,true));if(s)showFieldDialog('survey',s.dataset.survey);if(c)showFieldDialog('completion',c.dataset.complete)};$('#survey-form').onsubmit=e=>saveSurvey(e).catch(x=>toast(x.message,true));$('#completion-form').onsubmit=saveCompletion;
+  $$('[data-close]').forEach(button=>button.onclick=()=>document.getElementById(button.dataset.close).close());$('#reload').onclick=()=>load().catch(e=>toast(e.message,true));$('#logout').onclick=async()=>{await request('/api/auth/logout',{method:'POST'});location.assign('/')};
 }
-
-async function offlineEntries() {
-  const db = await offlineDb();
-  return new Promise((resolve, reject) => { const request = db.transaction('completions').objectStore('completions').getAll(); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
-}
-
-async function addOfflineCompletion(record) {
-  const db = await offlineDb();
-  await new Promise((resolve, reject) => { const request = db.transaction('completions', 'readwrite').objectStore('completions').add(record); request.onsuccess = resolve; request.onerror = () => reject(request.error); });
-  await refreshPendingSync();
-}
-
-async function deleteOfflineCompletion(id) {
-  const db = await offlineDb();
-  await new Promise((resolve, reject) => { const request = db.transaction('completions', 'readwrite').objectStore('completions').delete(id); request.onsuccess = resolve; request.onerror = () => reject(request.error); });
-}
-
-async function refreshPendingSync() {
-  const count = (await offlineEntries()).length;
-  document.querySelector('#pending-sync').textContent = `Sincronizações pendentes: ${count}.`;
-}
-
-async function sendCompletion(record) {
-  const evidence = [];
-  for (const file of record.files) {
-    const { evidence: uploaded } = await request(`/api/work-orders/${record.workOrderId}/evidence`, { method: 'POST', headers: { 'content-type': file.type, 'x-file-name': file.name }, body: file });
-    evidence.push(uploaded.storageKey);
-  }
-  return request(`/api/work-orders/${record.workOrderId}/complete`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ executionNote: record.executionNote, evidence, location: record.location }) });
-}
-
-async function syncPendingCompletions() {
-  if (!navigator.onLine || !currentUser || currentUser.role !== 'campo') return refreshPendingSync();
-  for (const record of await offlineEntries()) {
-    if (record.userId !== currentUser.id) continue;
-    try { await sendCompletion(record); await deleteOfflineCompletion(record.id); }
-    catch (error) { if (error instanceof TypeError) break; showNotice(`A baixa pendente da OS ${record.workOrderId} precisa de revisão: ${error.message}`); break; }
-  }
-  await refreshPendingSync();
-}
-
-async function loadFieldQueue() {
-  document.querySelector('#field-panel').hidden = false;
-  document.querySelector('#orders-panel').hidden = true;
-  const container = document.querySelector('#field-orders');
-  container.replaceChildren();
-  const { workOrders } = await request('/api/field/work-orders');
-  for (const order of workOrders) {
-    const card = document.createElement('article');
-    card.textContent = `OS ${order.sourceNumber || order.id} · ${order.description} · ${order.assignmentStatus}`;
-    if (order.assignmentStatus === 'atribuida') {
-      const accept = document.createElement('button');
-      accept.textContent = 'Aceitar OS';
-      accept.onclick = async () => { try { await request(`/api/work-orders/${order.id}/accept`, { method: 'POST' }); await loadFieldQueue(); } catch (error) { showNotice(error.message); } };
-      card.append(' ', accept);
-    } else if (order.assignmentStatus === 'aceita') {
-      const survey = document.createElement('button'); survey.textContent = 'Registrar levantamento'; survey.onclick = () => { document.querySelector('#survey-form').dataset.workOrderId = order.id; document.querySelector('#survey-dialog').showModal(); };
-      const complete = document.createElement('button'); complete.textContent = 'Concluir OS'; complete.onclick = () => { const form = document.querySelector('#completion-form'); form.dataset.workOrderId = order.id; document.querySelector('#location-status').textContent = 'A localização GPS será capturada ao concluir o serviço.'; document.querySelector('#location-pin').hidden = true; document.querySelector('#completion-dialog').showModal(); };
-      card.append(' ', survey, ' ', complete);
-    }
-    container.append(card);
-  }
-  if (!workOrders.length) container.textContent = 'Nenhuma OS atribuída a você.';
-}
-
-function renderOrders(workOrders) {
-  const body = document.querySelector('#orders');
-  body.replaceChildren();
-  for (const order of workOrders) {
-    const row = document.createElement('tr');
-    for (const value of [order.sourceNumber || '—', order.facilityName || '—', order.description, order.sourceStatus || '—']) {
-      const cell = document.createElement('td');
-      cell.textContent = value;
-      row.append(cell);
-    }
-    const action = document.createElement('td');
-    const button = document.createElement('button');
-    button.textContent = 'Ver detalhes';
-    button.onclick = async () => {
-      const { workOrder } = await request(`/api/work-orders/${order.id}`);
-      showNotice(`OS ${workOrder.sourceNumber || 'sem número'}: ${workOrder.description}`);
-      await loadBudgets(workOrder);
-      if (!canManageOrders()) return;
-      selectedOrderId = workOrder.id;
-      const form = document.querySelector('#edit-order-form');
-      form.description.value = workOrder.description;
-      document.querySelector('#order-dialog').showModal();
-      if (currentUser.role === 'administrador') {
-        const assign = document.createElement('button');
-        assign.type = 'button'; assign.textContent = 'Atribuir campo';
-        assign.onclick = () => openAssignment(workOrder);
-        form.append(' ', assign);
-      }
-    };
-    action.append(button);
-    row.append(action);
-    body.append(row);
-  }
-}
-
-async function openAssignment(workOrder) {
-  const { users } = await request('/api/admin/users');
-  const select = document.querySelector('#assignment-form select[name="userId"]');
-  select.replaceChildren();
-  for (const user of users.filter((user) => user.role === 'campo' && user.status === 'active')) {
-    const option = document.createElement('option'); option.value = user.id; option.textContent = `${user.name} · ${user.email}`; select.append(option);
-  }
-  if (!select.options.length) throw new Error('Não há colaboradores de campo ativos para atribuir.');
-  const form = document.querySelector('#assignment-form');
-  form.dataset.workOrderId = workOrder.id;
-  document.querySelector('#assignment-order-label').textContent = `OS ${workOrder.sourceNumber || workOrder.id}: ${workOrder.description}`;
-  document.querySelector('#order-dialog').close();
-  document.querySelector('#assignment-dialog').showModal();
-}
-
-async function loadAdminUsers() {
-  if (currentUser.role !== 'administrador') return;
-  document.querySelector('#admin').hidden = false;
-  const { users } = await request('/api/admin/users');
-  const body = document.querySelector('#users');
-  body.replaceChildren();
-  for (const user of users) {
-    const row = document.createElement('tr');
-    for (const value of [user.name, user.email, user.status, user.role]) {
-      const cell = document.createElement('td');
-      cell.textContent = value;
-      row.append(cell);
-    }
-    const action = document.createElement('td');
-    if (user.status === 'pending') {
-      const select = document.createElement('select');
-      for (const role of ['encarregado', 'pucmpe', 'campo', 'visualizador']) {
-        const option = document.createElement('option'); option.value = role; option.textContent = role; select.append(option);
-      }
-      const approve = document.createElement('button');
-      approve.textContent = 'Aprovar';
-      approve.onclick = async () => { await request(`/api/admin/users/${user.id}/approve`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ role: select.value }) }); await loadAdminUsers(); };
-      action.append(select, approve);
-    }
-    row.append(action);
-    body.append(row);
-  }
-}
-
-async function loadBudgets(workOrder) {
-  const panel = document.querySelector('#budget-panel');
-  panel.hidden = false;
-  panel.dataset.workOrderId = workOrder.id;
-  document.querySelector('#budget-order-label').textContent = `OS ${workOrder.sourceNumber || workOrder.id}: ${workOrder.description}`;
-  document.querySelector('#new-budget').hidden = !canManageOrders();
-  const list = document.querySelector('#budget-list');
-  list.replaceChildren();
-  try {
-    const { budgets } = await request(`/api/work-orders/${workOrder.id}/budgets`);
-    for (const budget of budgets) {
-      const row = document.createElement('article');
-      row.textContent = `Versão ${budget.version} · ${budget.status} · ${budget.totalCents == null ? 'valor não informado' : `${budget.totalCents} centavos`}`;
-      const detail = document.createElement('button'); detail.textContent = 'Ver orçamento';
-      detail.onclick = async () => openBudget(workOrder.id, budget.version);
-      row.append(' ', detail);
-      list.append(row);
-    }
-    if (!budgets.length) list.textContent = 'Nenhum orçamento enviado para esta OS.';
-  } catch (error) { showNotice(error.message); panel.hidden = true; }
-}
-
-async function openBudget(workOrderId, version) {
-  const { budget } = await request(`/api/work-orders/${workOrderId}/budgets/${version}`);
-  const history = budget.reviews.map((review) => `${review.decision}: ${review.comment}`).join(' | ') || 'Sem revisões.';
-  document.querySelector('#budget-detail').textContent = `Versão ${budget.version}: ${budget.notes}. Anexos: ${budget.attachmentKeys.join(', ') || 'nenhum'}. Histórico: ${history}`;
-  const form = document.querySelector('#review-budget-form');
-  form.dataset.workOrderId = workOrderId;
-  form.dataset.version = version;
-  const mayReview = ['administrador', 'pucmpe'].includes(currentUser.role);
-  for (const element of form.querySelectorAll('select, textarea, button[type="submit"]')) element.disabled = !mayReview;
-  document.querySelector('#budget-dialog').showModal();
-}
-
-async function loadProductivity() {
-  if (!canViewProductivity()) return;
-  const panel = document.querySelector('#productivity-panel');
-  panel.hidden = false;
-  const form = document.querySelector('#productivity-form');
-  const { startDate, endDate } = Object.fromEntries(new FormData(form));
-  const report = await request(`/api/reports/field-productivity?startDate=${encodeURIComponent(startDate)}&endDate=${encodeURIComponent(endDate)}`);
-  document.querySelector('#productivity-team').textContent = `Equipe de campo: ${report.team.completedActivities} créditos de atividade em ${report.team.completedWorkOrders} OSs concluídas.`;
-  const people = document.querySelector('#productivity-people');
-  people.replaceChildren();
-  for (const person of report.people) { const row = document.createElement('tr'); for (const value of [person.name, person.completedActivities]) { const cell = document.createElement('td'); cell.textContent = value; row.append(cell); } people.append(row); }
-  if (!report.people.length) people.innerHTML = '<tr><td colspan="2">Nenhuma atividade concluída no período.</td></tr>';
-  const chart = document.querySelector('#productivity-chart');
-  chart.replaceChildren();
-  const maximum = Math.max(1, ...report.weeks.map((week) => week.completedActivities));
-  for (const week of report.weeks) { const row = document.createElement('div'); const label = document.createElement('span'); label.textContent = `Semana de ${week.weekStart}: ${week.completedActivities} atividades / ${week.completedWorkOrders} OSs`; const bar = document.createElement('div'); bar.style.cssText = `height: 1.5rem; width: ${Math.round((week.completedActivities / maximum) * 100)}%; min-width: ${week.completedActivities ? '0.5rem' : '0'}; background: #1769aa;`; bar.title = label.textContent; row.append(label, bar); chart.append(row); }
-}
-
-function initializeProductivityPeriod() {
-  const form = document.querySelector('#productivity-form');
-  const today = new Date();
-  const format = (value) => value.toISOString().slice(0, 10);
-  form.startDate.value = format(new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1)));
-  form.endDate.value = format(today);
-}
-
-async function load() {
-  try {
-    currentUser = (await request('/api/auth/me')).user;
-    showNotice(`Sessão ativa: ${currentUser.name} (${currentUser.role}).`);
-    if (currentUser.role === 'campo') { await syncPendingCompletions(); return loadFieldQueue(); }
-    if (!canManageOrders()) document.querySelector('#new-order').hidden = true;
-    renderOrders((await request('/api/work-orders')).workOrders);
-    await loadAdminUsers();
-    await loadProductivity();
-  } catch { location.assign('/'); }
-}
-
-function captureGpsLocation() {
-  if (!navigator.geolocation) return Promise.reject(new Error('Este dispositivo não disponibiliza localização GPS.'));
-  document.querySelector('#location-status').textContent = 'Obtendo localização GPS do dispositivo…';
-  return new Promise((resolve, reject) => navigator.geolocation.getCurrentPosition((position) => {
-    const location = { latitude: position.coords.latitude, longitude: position.coords.longitude, accuracyMeters: position.coords.accuracy, capturedAt: new Date(position.timestamp).toISOString() };
-    const pin = document.querySelector('#location-pin');
-    pin.href = `https://www.openstreetmap.org/?mlat=${location.latitude}&mlon=${location.longitude}#map=18/${location.latitude}/${location.longitude}`;
-    pin.hidden = false;
-    document.querySelector('#location-status').textContent = `GPS capturado com precisão de ${Math.round(location.accuracyMeters)} m.`;
-    resolve(location);
-  }, () => reject(new Error('Não foi possível obter o GPS. Verifique a permissão de localização e tente novamente.')), { enableHighAccuracy: true, timeout: 20_000, maximumAge: 0 }));
-}
-
-document.querySelector('#order-search').oninput = (event) => {
-  const term = event.currentTarget.value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
-  for (const row of document.querySelectorAll('#orders tr')) row.hidden = Boolean(term) && !row.textContent.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().includes(term);
-};
-document.querySelector('#new-order-form').onsubmit = async (event) => { event.preventDefault(); try { await request('/api/work-orders', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.fromEntries(new FormData(event.currentTarget))) }); await load(); event.currentTarget.reset(); } catch (error) { showNotice(error.message); } };
-document.querySelector('#close-order-dialog').onclick = () => document.querySelector('#order-dialog').close();
-document.querySelector('#close-assignment-dialog').onclick = () => document.querySelector('#assignment-dialog').close();
-document.querySelector('#assignment-form').onsubmit = async (event) => { event.preventDefault(); try { const form = event.currentTarget; await request(`/api/work-orders/${form.dataset.workOrderId}/assign`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ userId: Number(form.userId.value) }) }); document.querySelector('#assignment-dialog').close(); showNotice('Colaborador de campo atribuído à OS.'); } catch (error) { showNotice(error.message); } };
-document.querySelector('#edit-order-form').onsubmit = async (event) => { event.preventDefault(); try { const payload = Object.fromEntries(new FormData(event.currentTarget)); delete payload.sourceStatus; await request(`/api/work-orders/${selectedOrderId}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) }); document.querySelector('#order-dialog').close(); await load(); } catch (error) { showNotice(error.message); } };
-document.querySelector('#new-budget-form').onsubmit = async (event) => { event.preventDefault(); try { const form = new FormData(event.currentTarget); const totalCents = form.get('totalCents'); const payload = { notes: form.get('notes'), attachmentKeys: String(form.get('attachmentKeys')).split('\n').map((key) => key.trim()).filter(Boolean) }; if (totalCents) payload.totalCents = Number(totalCents); const id = document.querySelector('#budget-panel').dataset.workOrderId; await request(`/api/work-orders/${id}/budgets`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) }); event.currentTarget.reset(); await loadBudgets({ id, sourceNumber: '', description: '' }); } catch (error) { showNotice(error.message); } };
-document.querySelector('#close-budget-dialog').onclick = () => document.querySelector('#budget-dialog').close();
-document.querySelector('#review-budget-form').onsubmit = async (event) => { event.preventDefault(); try { const form = event.currentTarget; await request(`/api/work-orders/${form.dataset.workOrderId}/budgets/${form.dataset.version}/reviews`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.fromEntries(new FormData(form))) }); document.querySelector('#budget-dialog').close(); await loadBudgets({ id: form.dataset.workOrderId, sourceNumber: '', description: '' }); } catch (error) { showNotice(error.message); } };
-for (const button of document.querySelectorAll('[data-close]')) button.onclick = () => document.querySelector(`#${button.dataset.close}`).close();
-document.querySelector('#survey-form').onsubmit = async (event) => { event.preventDefault(); try { const form = event.currentTarget; const data = new FormData(form); await request(`/api/work-orders/${form.dataset.workOrderId}/material-surveys`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ inspectionNote: data.get('inspectionNote'), items: [{ kind: data.get('kind'), description: data.get('description'), quantity: Number(data.get('quantity')), unit: data.get('unit') }] }) }); form.reset(); document.querySelector('#survey-dialog').close(); await loadFieldQueue(); } catch (error) { showNotice(error.message); } };
-document.querySelector('#productivity-form').onsubmit = async (event) => { event.preventDefault(); try { await loadProductivity(); } catch (error) { showNotice(error.message); } };
-
-document.querySelector('#completion-form').onsubmit = async (event) => { event.preventDefault(); try { const form = event.currentTarget; const data = new FormData(form); const location = await captureGpsLocation(); if (location.accuracyMeters > 100) throw new Error('A precisão do GPS está acima de 100 m. Vá para uma área com melhor sinal e tente novamente.'); const record = { userId: currentUser.id, workOrderId: Number(form.dataset.workOrderId), executionNote: data.get('executionNote'), files: data.getAll('files'), location, queuedAt: new Date().toISOString() }; if (!navigator.onLine) { await addOfflineCompletion(record); form.reset(); document.querySelector('#completion-dialog').close(); showNotice('Baixa, fotos e GPS guardados neste dispositivo para sincronização posterior.'); return; } try { await sendCompletion(record); form.reset(); document.querySelector('#completion-dialog').close(); await loadFieldQueue(); } catch (error) { if (!(error instanceof TypeError)) throw error; await addOfflineCompletion(record); form.reset(); document.querySelector('#completion-dialog').close(); showNotice('Falha de conexão: baixa, fotos e GPS guardados neste dispositivo para sincronização posterior.'); } } catch (error) { showNotice(error.message); } };
-
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('/service-worker.js').catch(() => {});
-window.addEventListener('online', () => syncPendingCompletions().catch(() => {}));
-
-initializeProductivityPeriod();
-load();
+async function load(){const {user}=await request('/api/auth/me');S.user=user;$('#header-user').textContent=user.name;$('#admin-users').hidden=user.role!=='administrador';$('#productivity-panel').hidden=!['administrador','encarregado'].includes(user.role);$('#new-order-button').hidden=!canEdit();if(user.role==='campo'){$$('.nav-tab:not(#field-tab)').forEach(x=>x.hidden=true);$('#field-tab').hidden=false;$('#field-tab').click();await loadField();await syncPendingCompletions()}else{const data=await request('/api/work-orders');S.orders=data.workOrders;renderAll();if(['administrador','encarregado'].includes(user.role))await loadUsers()}toast(`${S.orders.length||S.fieldOrders.length} OSs carregadas.`)}
+bind();load().catch(error=>{toast(error.message,true);if(error.message.includes('Sessão'))location.assign('/')});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('/service-worker.js').catch(()=>{});
+window.addEventListener('online',()=>syncPendingCompletions().catch(error=>toast(error.message,true)));
