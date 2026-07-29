@@ -101,6 +101,28 @@ test('administrator can list and approve pending accounts through authenticated 
   assert.deepEqual(await approval.json(), { user: { id: pending.id, name: 'Pessoa de Teste', email: 'pessoa@example.com', role: 'campo', status: 'active' } });
 });
 
+test('encarregado can list only active field-user identities for assignment', async (t) => {
+  const origin = await startTestApp(t);
+  const adminLogin = await fetch(`${origin}/api/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'admin@example.com', password: 'senha-admin-de-teste' }) });
+  const adminCookie = adminLogin.headers.get('set-cookie').split(';', 1)[0];
+  for (const account of [
+    { name: 'Encarregado', email: 'encarregado@example.com', password: 'senha-encarregado', role: 'encarregado' },
+    { name: 'Pessoa de Campo', email: 'campo@example.com', password: 'senha-pessoa-campo', role: 'campo' },
+  ]) {
+    await fetch(`${origin}/api/auth/register`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(account) });
+    const listed = await (await fetch(`${origin}/api/admin/users`, { headers: { cookie: adminCookie } })).json();
+    const pending = listed.users.find((user) => user.email === account.email);
+    await fetch(`${origin}/api/admin/users/${pending.id}/approve`, { method: 'POST', headers: { cookie: adminCookie, 'content-type': 'application/json' }, body: JSON.stringify({ role: account.role }) });
+  }
+  const login = await fetch(`${origin}/api/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'encarregado@example.com', password: 'senha-encarregado' }) });
+  const cookie = login.headers.get('set-cookie').split(';', 1)[0];
+  const response = await fetch(`${origin}/api/field-users`, { headers: { cookie } });
+  assert.equal(response.status, 200);
+  const { users } = await response.json();
+  assert.deepEqual(users, [{ id: 3, name: 'Pessoa de Campo' }]);
+  assert.equal(Object.hasOwn(users[0], 'email'), false);
+});
+
 test('operational shell requires a session and renders the access-management view for an admin', async (t) => {
   const origin = await startTestApp(t);
   assert.equal((await fetch(`${origin}/app`)).status, 403);
@@ -108,7 +130,8 @@ test('operational shell requires a session and renders the access-management vie
   const cookie = login.headers.get('set-cookie').split(';', 1)[0];
   const app = await fetch(`${origin}/app`, { headers: { cookie } });
   assert.equal(app.status, 200);
-  assert.match(app.headers.get('content-security-policy'), /script-src 'self' 'unsafe-inline'/);
+  assert.match(app.headers.get('content-security-policy'), /script-src 'self';/);
+  assert.doesNotMatch(app.headers.get('content-security-policy'), /script-src[^;]*unsafe-inline/);
   const html = await app.text();
   assert.match(html, /Gestão de acessos/);
   assert.match(html, /Ordens de Serviço/);
@@ -123,11 +146,22 @@ test('authenticated operational shell loads its static interface assets separate
   const cookie = login.headers.get('set-cookie').split(';', 1)[0];
   const app = await fetch(`${origin}/app`, { headers: { cookie } });
   assert.equal(app.status, 200);
-  assert.match(app.headers.get('content-security-policy'), /script-src 'self' 'unsafe-inline'/);
-  assert.match(app.headers.get('content-security-policy'), /style-src 'self' 'unsafe-inline'/);
+  assert.match(app.headers.get('content-security-policy'), /script-src 'self';/);
+  assert.doesNotMatch(app.headers.get('content-security-policy'), /script-src[^;]*unsafe-inline/);
+  assert.match(app.headers.get('content-security-policy'), /style-src 'self';/);
+  assert.doesNotMatch(app.headers.get('content-security-policy'), /style-src[^;]*unsafe-inline/);
   const html = await app.text();
   assert.match(html, /href="\/assets\/app\.css"/);
   assert.match(html, /src="\/assets\/app\.js"/);
+  assert.match(html, /Força-Tarefa de Manutenção/);
+  assert.match(html, /Visão Geral/);
+  assert.match(html, /Por Quadrante/);
+  assert.match(html, /Ordens de Serviço/);
+  assert.match(html, /Quadro de Atendimentos/);
+  assert.match(html, /\/assets\/campus-map\.jpg/);
+  assert.match(html, /id="metricCards"/);
+  assert.match(html, /Status Original/);
+  for (const field of ['description', 'sourceStatus', 'location', 'category', 'requester', 'serviceStartedAt', 'team', 'concludedAt']) assert.match(html, new RegExp(`name="${field}"`));
   assert.match(html, /Orçamentos da OS/);
   assert.match(html, /Enviar orçamento/);
   assert.match(html, /Revisar orçamento/);
@@ -139,11 +173,30 @@ test('authenticated operational shell loads its static interface assets separate
   assert.equal(script.status, 200);
   assert.match(script.headers.get('content-type'), /application\/javascript/);
   assert.match(await script.text(), /\/api\/work-orders\/\$\{form\.dataset\.workOrderId\}\/assign/);
+  const stylesheet = await fetch(`${origin}/assets/app.css`);
+  assert.equal(stylesheet.status, 200);
+  assert.match(stylesheet.headers.get('content-type'), /text\/css/);
+  const css = await stylesheet.text();
+  assert.match(css, /\.page\s*\{[^}]*display:\s*none/);
+  assert.match(css, /\.page\.active\s*\{[^}]*display:\s*block/);
+  assert.match(css, /\.kanban\s*\{[^}]*display:\s*grid/);
+  assert.match(css, /\.kanban-list\s*\{[^}]*overflow-y:\s*auto/);
+  const map = await fetch(`${origin}/assets/campus-map.jpg`);
+  assert.equal(map.status, 200);
+  assert.match(map.headers.get('content-type'), /image\/jpeg/);
+  assert.ok((await map.arrayBuffer()).byteLength > 100_000);
   const worker = await fetch(`${origin}/service-worker.js`);
   assert.equal(worker.status, 200);
   const workerSource = await worker.text();
   assert.match(workerSource, /manutencao-shell/);
   assert.match(workerSource, /network-first/);
+  assert.doesNotMatch(workerSource, /['"]\/app['"]/);
+  assert.match(workerSource, /Promise\.allSettled/);
+  assert.match(workerSource, /event\.waitUntil/);
+  const finalScript = await (await fetch(`${origin}/assets/app.js`)).text();
+  assert.match(finalScript, /\/budgets\/\$\{form\.dataset\.version\}\/reviews/);
+  assert.match(finalScript, /objectStore\('completions'/);
+  assert.match(finalScript, /syncPendingCompletions/);
 });
 
 test('field interface uses the private assigned-work-order queue and offers acceptance', async (t) => {
@@ -176,16 +229,30 @@ test('authenticated user can list imported work orders through the API', async (
   const cookie = login.headers.get('set-cookie').split(';', 1)[0];
   const response = await fetch(`${origin}/api/work-orders`, { headers: { cookie } });
   assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { workOrders: [{ id: 1, sourceNumber: '123', description: 'Trocar lâmpada', sourceStatus: 'Aberta', facilityName: 'Bloco A', quadrant: 'Q1' }] });
+  const listed = (await response.json()).workOrders;
+  assert.equal(listed.length, 1);
+  assert.deepEqual({ sourceNumber: listed[0].sourceNumber, facilityCode: listed[0].facilityCode, facilityName: listed[0].facilityName, quadrant: listed[0].quadrant, description: listed[0].description, sourceStatus: listed[0].sourceStatus },
+    { sourceNumber: '123', facilityCode: 'A01', facilityName: 'Bloco A', quadrant: 'Q1', description: 'Trocar lâmpada', sourceStatus: 'Aberta' });
   const searched = await fetch(`${origin}/api/work-orders?q=lampada`, { headers: { cookie } });
   assert.equal(searched.status, 200);
   assert.equal((await searched.json()).workOrders.length, 1);
   const detail = await fetch(`${origin}/api/work-orders/1`, { headers: { cookie } });
   assert.equal(detail.status, 200);
   assert.equal((await detail.json()).workOrder.sourceNumber, '123');
-  const update = await fetch(`${origin}/api/work-orders/1`, { method: 'PATCH', headers: { cookie, 'content-type': 'application/json' }, body: JSON.stringify({ description: 'Trocar luminária' }) });
+  const update = await fetch(`${origin}/api/work-orders/1`, { method: 'PATCH', headers: { cookie, 'content-type': 'application/json' }, body: JSON.stringify({
+    description: 'Trocar luminária', location: 'Sala 12', category: 'Elétrica ou Iluminação',
+    requester: 'Direção', serviceStartedAt: '2026-07-28', team: 'Equipe Alfa', concludedAt: null,
+  }) });
   assert.equal(update.status, 200);
-  assert.equal((await update.json()).workOrder.description, 'Trocar luminária');
+  const statusUpdate = await fetch(`${origin}/api/work-orders/1/status`, { method: 'POST', headers: { cookie, 'content-type': 'application/json' }, body: JSON.stringify({ sourceStatus: 'Em Atendimento' }) });
+  assert.equal(statusUpdate.status, 200);
+  const edited = (await (await fetch(`${origin}/api/work-orders/1`, { headers: { cookie } })).json()).workOrder;
+  assert.deepEqual({ description: edited.description, sourceStatus: edited.sourceStatus, location: edited.location, category: edited.category, requester: edited.requester, serviceStartedAt: edited.serviceStartedAt, team: edited.team, concludedAt: edited.concludedAt }, {
+    description: 'Trocar luminária', sourceStatus: 'Em Atendimento', location: 'Sala 12', category: 'Elétrica ou Iluminação', requester: 'Direção', serviceStartedAt: '2026-07-28', team: 'Equipe Alfa', concludedAt: null,
+  });
+  const updateAudit = repository.listAudit().find((event) => event.action === 'work_order.updated');
+  assert.equal(updateAudit.action, 'work_order.updated');
+  assert.deepEqual(JSON.parse(updateAudit.detail_json).changes.description, { before: 'Trocar lâmpada', after: 'Trocar luminária' });
   const create = await fetch(`${origin}/api/work-orders`, { method: 'POST', headers: { cookie, 'content-type': 'application/json' }, body: JSON.stringify({ sourceNumber: 'NOVA-1', description: 'Vazamento no telhado' }) });
   assert.equal(create.status, 201);
   assert.equal((await create.json()).workOrder.description, 'Vazamento no telhado');
@@ -230,15 +297,32 @@ test('field user receives 403 when attempting to open, edit or submit a budget f
   const fieldLogin = await fetch(`${origin}/api/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'campo@example.com', password: 'senha-de-campo' }) });
   const fieldCookie = fieldLogin.headers.get('set-cookie').split(';', 1)[0];
 
+  const list = await fetch(`${origin}/api/work-orders`, { headers: { cookie: fieldCookie } });
+  const detail = await fetch(`${origin}/api/work-orders/${workOrder.id}`, { headers: { cookie: fieldCookie } });
   const open = await fetch(`${origin}/api/work-orders`, { method: 'POST', headers: { cookie: fieldCookie, 'content-type': 'application/json' }, body: JSON.stringify({ description: 'OS indevida' }) });
   const edit = await fetch(`${origin}/api/work-orders/${workOrder.id}`, { method: 'PATCH', headers: { cookie: fieldCookie, 'content-type': 'application/json' }, body: JSON.stringify({ description: 'Edição indevida', sourceStatus: 'em_atendimento' }) });
   const budget = await fetch(`${origin}/api/work-orders/${workOrder.id}/budgets`, { method: 'POST', headers: { cookie: fieldCookie, 'content-type': 'application/json' }, body: JSON.stringify({ notes: 'Orçamento indevido', totalCents: 98000 }) });
   const evidence = await fetch(`${origin}/api/work-orders/${workOrder.id}/evidence`, { method: 'POST', headers: { cookie: fieldCookie, 'content-type': 'image/jpeg', 'x-file-name': 'nao-atribuida.jpg' }, body: VALID_JPEG });
 
+  assert.equal(list.status, 403);
+  assert.equal(detail.status, 403);
   assert.equal(open.status, 403);
   assert.equal(edit.status, 403);
   assert.equal(budget.status, 403);
   assert.equal(evidence.status, 403);
+});
+
+test('visualizer receives only dashboard-safe work-order fields', async (t) => {
+  const { origin, repository } = await startTestAppWithRepository(t);
+  const adminCookie = (await fetch(`${origin}/api/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'admin@example.com', password: 'senha-admin-de-teste' }) })).headers.get('set-cookie').split(';', 1)[0];
+  repository.upsertWorkOrder({ legacyKey: 'os:private:1', sourceNumber: 'PRIVATE', description: 'OS visível', sourceStatus: 'OS Aberta', requester: 'Pessoa solicitante', team: 'Equipe interna', legacyHistory: 'Histórico restrito', lastUpdatedBy: 'Pessoa interna' });
+  await fetch(`${origin}/api/auth/register`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: 'Consulta', email: 'consulta@example.com', password: 'senha-consulta' }) });
+  const user = (await (await fetch(`${origin}/api/admin/users`, { headers: { cookie: adminCookie } })).json()).users.find((entry) => entry.email === 'consulta@example.com');
+  await fetch(`${origin}/api/admin/users/${user.id}/approve`, { method: 'POST', headers: { cookie: adminCookie, 'content-type': 'application/json' }, body: JSON.stringify({ role: 'visualizador' }) });
+  const cookie = (await fetch(`${origin}/api/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'consulta@example.com', password: 'senha-consulta' }) })).headers.get('set-cookie').split(';', 1)[0];
+  const listed = (await (await fetch(`${origin}/api/work-orders`, { headers: { cookie } })).json()).workOrders[0];
+  for (const privateField of ['requester', 'team', 'legacyHistory', 'lastUpdatedBy', 'fieldResponsible', 'assignedBy', 'legacyAssignedAt', 'assignmentStatus']) assert.equal(Object.hasOwn(listed, privateField), false);
+  assert.equal(listed.description, 'OS visível');
 });
 
 test('designated field member can accept only their assigned work order and receives an auditable queue status', async (t) => {
@@ -276,6 +360,9 @@ test('assigned field member records a structured material survey and changes the
   await fetch(`${origin}/api/admin/users/${member.id}/approve`, { method: 'POST', headers: { cookie: adminCookie, 'content-type': 'application/json' }, body: JSON.stringify({ role: 'campo' }) });
   const fieldCookie = (await fetch(`${origin}/api/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'vistoriador@example.com', password: 'senha-de-vistoriador' }) })).headers.get('set-cookie').split(';', 1)[0];
   await fetch(`${origin}/api/work-orders/${workOrder.id}/assign`, { method: 'POST', headers: { cookie: adminCookie, 'content-type': 'application/json' }, body: JSON.stringify({ userId: member.id }) });
+  const beforeAcceptance = await fetch(`${origin}/api/work-orders/${workOrder.id}/material-surveys`, { method: 'POST', headers: { cookie: fieldCookie, 'content-type': 'application/json' }, body: JSON.stringify({ inspectionNote: 'Tentativa antes do aceite.', items: [{ kind: 'material', description: 'Luminária LED', quantity: 1, unit: 'unidade' }] }) });
+  assert.equal(beforeAcceptance.status, 403);
+  await fetch(`${origin}/api/work-orders/${workOrder.id}/accept`, { method: 'POST', headers: { cookie: fieldCookie } });
   const survey = await fetch(`${origin}/api/work-orders/${workOrder.id}/material-surveys`, { method: 'POST', headers: { cookie: fieldCookie, 'content-type': 'application/json' }, body: JSON.stringify({ inspectionNote: 'Substituir luminárias danificadas.', items: [{ kind: 'material', description: 'Luminária LED', quantity: 4, unit: 'unidade' }] }) });
   assert.equal(survey.status, 201);
   assert.deepEqual(await survey.json(), { survey: { id: 1, status: 'aguardando_orcamento' } });
@@ -500,13 +587,36 @@ test('budget author cannot review their own proposal', async (t) => {
   assert.equal((await selfReview.json()).code, 'FORBIDDEN');
 });
 
-test('work order status cannot be changed through the generic edit route', async (t) => {
+test('workflow status changes use the dedicated command and terminal states remain protected', async (t) => {
   const origin = await startTestApp(t);
   const cookie = (await fetch(`${origin}/api/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'admin@example.com', password: 'senha-admin-de-teste' }) })).headers.get('set-cookie').split(';', 1)[0];
   const { workOrder } = await (await fetch(`${origin}/api/work-orders`, { method: 'POST', headers: { cookie, 'content-type': 'application/json' }, body: JSON.stringify({ description: 'OS com estado protegido' }) })).json();
-  const mutation = await fetch(`${origin}/api/work-orders/${workOrder.id}`, { method: 'PATCH', headers: { cookie, 'content-type': 'application/json' }, body: JSON.stringify({ description: 'Tentativa de burlar fluxo', sourceStatus: 'concluida' }) });
-  assert.equal(mutation.status, 400);
-  assert.equal((await mutation.json()).code, 'INVALID_WORK_ORDER');
+  const genericMutation = await fetch(`${origin}/api/work-orders/${workOrder.id}`, { method: 'PATCH', headers: { cookie, 'content-type': 'application/json' }, body: JSON.stringify({ sourceStatus: 'Em Atendimento' }) });
+  assert.equal(genericMutation.status, 400);
+  const mutation = await fetch(`${origin}/api/work-orders/${workOrder.id}/status`, { method: 'POST', headers: { cookie, 'content-type': 'application/json' }, body: JSON.stringify({ sourceStatus: 'Em Atendimento' }) });
+  assert.equal(mutation.status, 200);
+  assert.equal((await mutation.json()).workOrder.sourceStatus, 'Em Atendimento');
+  for (const sourceStatus of ['Concluída', 'Cancelada', 'concluida', 'cancelada']) {
+    const protectedMutation = await fetch(`${origin}/api/work-orders/${workOrder.id}/status`, { method: 'POST', headers: { cookie, 'content-type': 'application/json' }, body: JSON.stringify({ sourceStatus }) });
+    assert.equal(protectedMutation.status, 400);
+    assert.equal((await protectedMutation.json()).code, 'INVALID_WORK_ORDER');
+  }
+  const invalid = await fetch(`${origin}/api/work-orders/${workOrder.id}/status`, { method: 'POST', headers: { cookie, 'content-type': 'application/json' }, body: JSON.stringify({ sourceStatus: 'qualquer-coisa' }) });
+  assert.equal(invalid.status, 400);
+  assert.equal((await invalid.json()).code, 'INVALID_WORK_ORDER');
+  const invalidDate = await fetch(`${origin}/api/work-orders/${workOrder.id}`, { method: 'PATCH', headers: { cookie, 'content-type': 'application/json' }, body: JSON.stringify({ serviceStartedAt: '2026-99-99' }) });
+  assert.equal(invalidDate.status, 400);
+  assert.equal((await invalidDate.json()).code, 'INVALID_WORK_ORDER');
+});
+
+test('logout revokes the server-side session and expires the cookie', async (t) => {
+  const origin = await startTestApp(t);
+  const login = await fetch(`${origin}/api/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'admin@example.com', password: 'senha-admin-de-teste' }) });
+  const cookie = login.headers.get('set-cookie').split(';', 1)[0];
+  const logout = await fetch(`${origin}/api/auth/logout`, { method: 'POST', headers: { cookie } });
+  assert.equal(logout.status, 200);
+  assert.match(logout.headers.get('set-cookie') ?? '', /Max-Age=0/);
+  assert.equal((await fetch(`${origin}/api/auth/me`, { headers: { cookie } })).status, 403);
 });
 
 test('login is temporarily throttled after repeated invalid credentials from the same client', async (t) => {

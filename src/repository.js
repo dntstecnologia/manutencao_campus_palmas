@@ -45,10 +45,61 @@ function migrateCompletionLocation(db) {
   if (!columns.includes('location_captured_at')) db.exec('ALTER TABLE work_order_completions ADD COLUMN location_captured_at TEXT');
 }
 
+const WORK_ORDER_EXTRA_COLUMNS = {
+  location: 'TEXT', category: 'TEXT', requester: 'TEXT', original_status: 'TEXT',
+  service_request_number: 'TEXT', service_request_status: 'TEXT', service_request_value_cents: 'INTEGER',
+  source_created_at: 'TEXT', service_started_at: 'TEXT', team: 'TEXT', concluded_at: 'TEXT',
+  last_updated_by: 'TEXT', legacy_history: 'TEXT', field_responsible: 'TEXT', scheduled_date: 'TEXT',
+  assigned_by: 'TEXT', legacy_assigned_at: 'TEXT', edited_fields_json: "TEXT NOT NULL DEFAULT '[]'",
+};
+
+function migrateWorkOrderFields(db) {
+  const columns = new Set(db.prepare('PRAGMA table_info(work_orders)').all().map((column) => column.name));
+  for (const [name, type] of Object.entries(WORK_ORDER_EXTRA_COLUMNS)) {
+    if (!columns.has(name)) db.exec(`ALTER TABLE work_orders ADD COLUMN ${name} ${type}`);
+  }
+}
+
+const normalizeWorkflowStatus = (value) => String(value ?? '').normalize('NFD').replace(/\p{Diacritic}/gu, '').trim().toLowerCase();
+
+const WORK_ORDER_SELECT = `SELECT work_orders.id, work_orders.legacy_key AS legacyKey, work_orders.source_number AS sourceNumber,
+  work_orders.facility_id AS facilityId, facilities.source_code AS facilityCode, facilities.name AS facilityName, facilities.quadrant,
+  work_orders.description, work_orders.source_status AS sourceStatus, work_orders.original_status AS originalStatus,
+  work_orders.location, work_orders.category, work_orders.requester, work_orders.service_request_number AS serviceRequestNumber,
+  work_orders.service_request_status AS serviceRequestStatus, work_orders.service_request_value_cents AS serviceRequestValueCents,
+  work_orders.source_created_at AS sourceCreatedAt, work_orders.service_started_at AS serviceStartedAt, work_orders.team,
+  work_orders.concluded_at AS concludedAt, work_orders.last_updated_by AS lastUpdatedBy, work_orders.legacy_history AS legacyHistory,
+  work_orders.field_responsible AS fieldResponsible, work_orders.scheduled_date AS scheduledDate,
+  work_orders.assigned_by AS assignedBy, work_orders.legacy_assigned_at AS legacyAssignedAt
+  FROM work_orders LEFT JOIN facilities ON facilities.id = work_orders.facility_id`;
+
 export function createRepository({ filename }) {
   let db;
   const mapUser = (row) => row && { ...row, id: asNumber(row.id) };
   const mapOrder = (row) => row && { ...row, id: asNumber(row.id), facilityId: row.facilityId == null ? null : asNumber(row.facilityId) };
+  let transactionDepth = 0;
+  const runTransaction = (operation) => {
+    const depth = transactionDepth;
+    const savepoint = `repository_tx_${depth}`;
+    transactionDepth += 1;
+    if (depth === 0) db.exec('BEGIN IMMEDIATE');
+    else db.exec(`SAVEPOINT ${savepoint}`);
+    try {
+      const result = operation();
+      if (depth === 0) db.exec('COMMIT');
+      else db.exec(`RELEASE SAVEPOINT ${savepoint}`);
+      return result;
+    } catch (error) {
+      if (depth === 0) db.exec('ROLLBACK');
+      else {
+        db.exec(`ROLLBACK TO SAVEPOINT ${savepoint}`);
+        db.exec(`RELEASE SAVEPOINT ${savepoint}`);
+      }
+      throw error;
+    } finally {
+      transactionDepth -= 1;
+    }
+  };
 
   return {
     initialize() {
@@ -182,10 +233,19 @@ export function createRepository({ filename }) {
       `);
       migrateLegacyUserRoles(db);
       migrateCompletionLocation(db);
+      migrateWorkOrderFields(db);
     },
 
     countUsers() { return Number(db.prepare('SELECT COUNT(*) AS count FROM users').get().count); },
     countWorkOrders() { return Number(db.prepare('SELECT COUNT(*) AS count FROM work_orders').get().count); },
+    transaction(operation) { return runTransaction(operation); },
+    deleteLegacyPlaceholderWorkOrders(legacyKeys = []) {
+      if (!legacyKeys.length) return 0;
+      const placeholders = legacyKeys.map(() => '?').join(', ');
+      return Number(db.prepare(`DELETE FROM work_orders
+        WHERE legacy_key IN (${placeholders}) AND source_number IS NULL
+          AND description = 'Descrição não informada na fonte legada'`).run(...legacyKeys).changes);
+    },
     listAudit() { return db.prepare('SELECT * FROM audit_events ORDER BY id').all().map((row) => ({ ...row, id: asNumber(row.id) })); },
     listUsers() {
       return db.prepare('SELECT id, name, email, role, status, created_at AS createdAt FROM users ORDER BY created_at ASC').all().map(mapUser);
@@ -229,6 +289,9 @@ export function createRepository({ filename }) {
     createSession(session) {
       db.prepare('INSERT INTO sessions (token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)').run(session.tokenHash, session.userId, session.createdAt, session.expiresAt);
     },
+    revokeSession(tokenHash, now) {
+      return db.prepare('UPDATE sessions SET revoked_at = ? WHERE token_hash = ? AND revoked_at IS NULL').run(now, tokenHash).changes === 1;
+    },
     insertAudit(event) {
       db.prepare('INSERT INTO audit_events (action, actor_user_id, target_user_id, work_order_id, detail_json, created_at) VALUES (?, ?, ?, ?, ?, ?)')
         .run(event.action, event.actorUserId ?? null, event.targetUserId ?? null, event.workOrderId ?? null, event.detailJson ?? null, event.createdAt);
@@ -244,33 +307,19 @@ export function createRepository({ filename }) {
       return { fileCount: asNumber(scoped.fileCount), totalBytes: asNumber(scoped.totalBytes), globalBytes: asNumber(global.totalBytes) };
     },
     recordPrivateUpload({ workOrderId, actorUserId, storageKey, filename, contentType, size, createdAt, limits }) {
-      db.exec('BEGIN IMMEDIATE');
-      try {
+      return this.transaction(() => {
         const assignment = db.prepare(`SELECT work_orders.source_status AS sourceStatus
           FROM work_order_assignments JOIN work_orders ON work_orders.id = work_order_assignments.work_order_id
           WHERE work_order_assignments.work_order_id = ? AND work_order_assignments.user_id = ?`).get(workOrderId, actorUserId);
-        if (!assignment) {
-          db.exec('ROLLBACK');
-          return { accepted: false, reason: 'forbidden' };
-        }
-        if (['concluida', 'cancelada'].includes(String(assignment.sourceStatus).toLowerCase())) {
-          db.exec('ROLLBACK');
-          return { accepted: false, reason: 'closed' };
-        }
+        if (!assignment) return { accepted: false, reason: 'forbidden' };
+        if (['concluida', 'cancelada'].includes(normalizeWorkflowStatus(assignment.sourceStatus))) return { accepted: false, reason: 'closed' };
         const scoped = db.prepare('SELECT COUNT(*) AS fileCount, COALESCE(SUM(byte_size), 0) AS totalBytes FROM private_uploads WHERE work_order_id = ? AND actor_user_id = ?').get(workOrderId, actorUserId);
         const global = db.prepare('SELECT COALESCE(SUM(byte_size), 0) AS totalBytes FROM private_uploads').get();
-        if (asNumber(scoped.fileCount) >= limits.maxFilesPerActorWorkOrder || asNumber(scoped.totalBytes) + size > limits.maxBytesPerActorWorkOrder || asNumber(global.totalBytes) + size > limits.maxGlobalBytes) {
-          db.exec('ROLLBACK');
-          return { accepted: false, reason: 'quota' };
-        }
+        if (asNumber(scoped.fileCount) >= limits.maxFilesPerActorWorkOrder || asNumber(scoped.totalBytes) + size > limits.maxBytesPerActorWorkOrder || asNumber(global.totalBytes) + size > limits.maxGlobalBytes) return { accepted: false, reason: 'quota' };
         const evidence = this.insertPrivateUpload({ workOrderId, actorUserId, storageKey, filename, contentType, size, createdAt });
         this.insertAudit({ action: 'evidence.uploaded', actorUserId, workOrderId, detailJson: JSON.stringify({ storageKey, contentType, size }), createdAt });
-        db.exec('COMMIT');
         return { accepted: true, evidence };
-      } catch (error) {
-        db.exec('ROLLBACK');
-        throw error;
-      }
+      });
     },
     privateUploadsBelongTo({ workOrderId, actorUserId, storageKeys }) {
       if (!storageKeys.length) return false;
@@ -301,22 +350,44 @@ export function createRepository({ filename }) {
       const row = db.prepare('SELECT id, source_code AS sourceCode, name, quadrant FROM facilities WHERE source_code = ?').get(sourceCode);
       return { ...row, id: asNumber(row.id) };
     },
-    upsertWorkOrder({ legacyKey, sourceNumber = null, facilityId = null, description, sourceStatus = null }) {
-      db.prepare(`INSERT INTO work_orders (legacy_key, source_number, facility_id, description, source_status) VALUES (?, ?, ?, ?, ?)
-        ON CONFLICT(legacy_key) DO UPDATE SET source_number=excluded.source_number, facility_id=excluded.facility_id, description=excluded.description, source_status=excluded.source_status, updated_at=CURRENT_TIMESTAMP`)
-        .run(legacyKey, sourceNumber, facilityId, description, sourceStatus);
-      return mapOrder(db.prepare('SELECT id, legacy_key AS legacyKey, source_number AS sourceNumber, facility_id AS facilityId, description, source_status AS sourceStatus FROM work_orders WHERE legacy_key = ?').get(legacyKey));
+    upsertWorkOrder({
+      legacyKey, sourceNumber = null, facilityId = null, description, sourceStatus = null, originalStatus = null,
+      location = null, category = null, requester = null, serviceRequestNumber = null, serviceRequestStatus = null,
+      serviceRequestValueCents = null, sourceCreatedAt = null, serviceStartedAt = null, team = null, concludedAt = null,
+      lastUpdatedBy = null, legacyHistory = null, fieldResponsible = null, scheduledDate = null, assignedBy = null,
+      legacyAssignedAt = null,
+    }) {
+      db.prepare(`INSERT INTO work_orders (legacy_key, source_number, facility_id, description, source_status, original_status,
+        location, category, requester, service_request_number, service_request_status, service_request_value_cents,
+        source_created_at, service_started_at, team, concluded_at, last_updated_by, legacy_history, field_responsible,
+        scheduled_date, assigned_by, legacy_assigned_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(legacy_key) DO UPDATE SET source_number=excluded.source_number, facility_id=excluded.facility_id,
+          description=work_orders.description, source_status=work_orders.source_status, original_status=excluded.original_status,
+          location=CASE WHEN instr(work_orders.edited_fields_json, '"location"') > 0 THEN work_orders.location ELSE excluded.location END,
+          category=CASE WHEN instr(work_orders.edited_fields_json, '"category"') > 0 THEN work_orders.category ELSE excluded.category END,
+          requester=CASE WHEN instr(work_orders.edited_fields_json, '"requester"') > 0 THEN work_orders.requester ELSE excluded.requester END,
+          service_request_number=excluded.service_request_number, service_request_status=excluded.service_request_status,
+          service_request_value_cents=excluded.service_request_value_cents, source_created_at=excluded.source_created_at,
+          service_started_at=CASE WHEN instr(work_orders.edited_fields_json, '"serviceStartedAt"') > 0 THEN work_orders.service_started_at ELSE excluded.service_started_at END,
+          team=CASE WHEN instr(work_orders.edited_fields_json, '"team"') > 0 THEN work_orders.team ELSE excluded.team END,
+          concluded_at=CASE WHEN instr(work_orders.edited_fields_json, '"concludedAt"') > 0 THEN work_orders.concluded_at ELSE excluded.concluded_at END,
+          last_updated_by=CASE WHEN work_orders.edited_fields_json <> '[]' THEN work_orders.last_updated_by ELSE excluded.last_updated_by END, legacy_history=excluded.legacy_history,
+          field_responsible=excluded.field_responsible, scheduled_date=excluded.scheduled_date,
+          assigned_by=excluded.assigned_by, legacy_assigned_at=excluded.legacy_assigned_at, updated_at=CURRENT_TIMESTAMP`)
+        .run(legacyKey, sourceNumber, facilityId, description, sourceStatus, originalStatus, location, category, requester,
+          serviceRequestNumber, serviceRequestStatus, serviceRequestValueCents, sourceCreatedAt, serviceStartedAt, team,
+          concludedAt, lastUpdatedBy, legacyHistory, fieldResponsible, scheduledDate, assignedBy, legacyAssignedAt);
+      return this.getWorkOrderByLegacyKey(legacyKey);
     },
-    createWorkOrder({ description, sourceStatus = 'pendente', sourceNumber = null }) {
+    createWorkOrder({ description, sourceStatus = 'OS Aberta', sourceNumber = null, ...fields }) {
       const legacyKey = `manual:${randomUUID()}`;
-      return this.upsertWorkOrder({ legacyKey, sourceNumber, description, sourceStatus });
+      return this.upsertWorkOrder({ legacyKey, sourceNumber, description, sourceStatus, ...fields });
     },
     listWorkOrders({ query = '' } = {}) {
-      const rows = db.prepare(`SELECT work_orders.id, work_orders.source_number AS sourceNumber, work_orders.description, work_orders.source_status AS sourceStatus,
-        facilities.name AS facilityName, facilities.quadrant FROM work_orders LEFT JOIN facilities ON facilities.id = work_orders.facility_id ORDER BY work_orders.id ASC`)
-        .all().map((row) => ({ ...row, id: asNumber(row.id) }));
+      const rows = db.prepare(`${WORK_ORDER_SELECT} ORDER BY work_orders.id ASC`).all().map(mapOrder);
       const term = String(query).normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
-      return term ? rows.filter((row) => [row.sourceNumber, row.description, row.facilityName, row.quadrant].some((value) => String(value ?? '').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().includes(term))) : rows;
+      return term ? rows.filter((row) => [row.sourceNumber, row.description, row.facilityName, row.quadrant, row.location, row.category, row.requester, row.team].some((value) => String(value ?? '').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().includes(term))) : rows;
     },
     assignWorkOrder({ workOrderId, userId }) {
       db.prepare(`INSERT INTO work_order_assignments (work_order_id, user_id, status) VALUES (?, ?, 'atribuida')
@@ -331,18 +402,16 @@ export function createRepository({ filename }) {
         FROM work_order_assignments JOIN work_orders ON work_orders.id = work_order_assignments.work_order_id WHERE work_order_assignments.user_id = ? ORDER BY work_order_assignments.assigned_at DESC`).all(userId).map((row) => ({ ...row, id: asNumber(row.id) }));
     },
     createMaterialSurvey({ workOrderId, actorUserId, inspectionNote, items }) {
-      const assignment = db.prepare('SELECT 1 FROM work_order_assignments WHERE work_order_id = ? AND user_id = ?').get(workOrderId, actorUserId);
-      if (!assignment) return null;
-      db.exec('BEGIN');
-      try {
+      return this.transaction(() => {
+        const assignment = db.prepare("SELECT 1 FROM work_order_assignments WHERE work_order_id = ? AND user_id = ? AND status = 'aceita'").get(workOrderId, actorUserId);
+        if (!assignment) return null;
         const result = db.prepare("INSERT INTO material_surveys (work_order_id, actor_user_id, inspection_note, status) VALUES (?, ?, ?, 'aguardando_orcamento')").run(workOrderId, actorUserId, inspectionNote);
         const surveyId = Number(result.lastInsertRowid);
         const addItem = db.prepare('INSERT INTO material_survey_items (survey_id, kind, description, quantity, unit) VALUES (?, ?, ?, ?, ?)');
         for (const item of items) addItem.run(surveyId, item.kind, item.description, item.quantity, item.unit);
         db.prepare("UPDATE work_orders SET source_status = 'aguardando_orcamento', updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(workOrderId);
-        db.exec('COMMIT');
         return { id: surveyId, status: 'aguardando_orcamento' };
-      } catch (error) { db.exec('ROLLBACK'); throw error; }
+      });
     },
     createBudgetProposal({ workOrderId, authorUserId, totalCents = null, notes, attachmentKeys = [] }) {
       const version = Number(db.prepare('SELECT COALESCE(MAX(version), 0) + 1 AS version FROM budget_proposals WHERE work_order_id = ?').get(workOrderId).version);
@@ -374,31 +443,31 @@ export function createRepository({ filename }) {
       };
     },
     reviewBudgetProposal({ workOrderId, version, reviewerUserId, decision, comment }) {
-      const proposal = db.prepare('SELECT id FROM budget_proposals WHERE work_order_id = ? AND version = ?').get(workOrderId, version);
-      if (!proposal) return null;
-      db.exec('BEGIN');
-      try {
+      return this.transaction(() => {
+        const proposal = db.prepare('SELECT id FROM budget_proposals WHERE work_order_id = ? AND version = ?').get(workOrderId, version);
+        if (!proposal) return null;
         db.prepare('INSERT INTO budget_reviews (proposal_id, reviewer_user_id, decision, comment) VALUES (?, ?, ?, ?)').run(proposal.id, reviewerUserId, decision, comment);
         db.prepare('UPDATE budget_proposals SET status = ? WHERE id = ?').run(decision, proposal.id);
         if (decision === 'aprovada') db.prepare("UPDATE work_orders SET source_status = 'aguardando_aquisicao', updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(workOrderId);
-        db.exec('COMMIT');
-      } catch (error) { db.exec('ROLLBACK'); throw error; }
-      return { version: Number(version), status: decision };
+        return { version: Number(version), status: decision };
+      });
     },
     hasAcceptedWorkOrderAssignment({ workOrderId, userId }) {
       return Boolean(db.prepare("SELECT 1 FROM work_order_assignments WHERE work_order_id = ? AND user_id = ? AND status = 'aceita'").get(workOrderId, userId));
     },
     completeWorkOrder({ workOrderId, actorUserId, executionNote, evidence = [], location, completedAt = new Date().toISOString() }) {
-      const assignment = db.prepare("SELECT 1 FROM work_order_assignments WHERE work_order_id = ? AND user_id = ? AND status = 'aceita'").get(workOrderId, actorUserId);
-      if (!assignment) return null;
-      db.exec('BEGIN');
-      try {
+      return this.transaction(() => {
+        const assignment = db.prepare(`SELECT work_orders.source_status AS sourceStatus FROM work_order_assignments
+          JOIN work_orders ON work_orders.id = work_order_assignments.work_order_id
+          WHERE work_order_assignments.work_order_id = ? AND work_order_assignments.user_id = ? AND work_order_assignments.status = 'aceita'`).get(workOrderId, actorUserId);
+        if (!assignment) return null;
+        const status = normalizeWorkflowStatus(assignment.sourceStatus);
+        if (['concluida', 'cancelada', 'aguardando_orcamento', 'aguardando_aquisicao'].includes(status)) return null;
         db.prepare('INSERT INTO work_order_completions (work_order_id, actor_user_id, execution_note, evidence_json, latitude, longitude, accuracy_meters, location_captured_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(workOrderId, actorUserId, executionNote, JSON.stringify(evidence), location.latitude, location.longitude, location.accuracyMeters, location.capturedAt);
         db.prepare("UPDATE work_order_assignments SET status = 'concluida', completed_at = ? WHERE work_order_id = ?").run(completedAt, workOrderId);
         db.prepare("UPDATE work_orders SET source_status = 'concluida', updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(workOrderId);
-        db.exec('COMMIT');
-      } catch (error) { db.exec('ROLLBACK'); throw error; }
-      return { workOrderId: Number(workOrderId), location };
+        return { workOrderId: Number(workOrderId), location };
+      });
     },
     getFieldProductivityReport({ startDate, endDate }) {
       const personRows = db.prepare(`SELECT users.id AS userId, users.name, COUNT(*) AS completedActivities
@@ -431,12 +500,44 @@ export function createRepository({ filename }) {
       const result = db.prepare("UPDATE work_orders SET source_status = 'em_atendimento', updated_at = CURRENT_TIMESTAMP WHERE id = ? AND source_status = 'aguardando_aquisicao'").run(workOrderId);
       return result.changes === 1 ? this.getWorkOrder(workOrderId) : null;
     },
-    updateWorkOrder(id, { description }) {
-      db.prepare('UPDATE work_orders SET description = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?').run(description, id);
+    updateWorkOrder(id, fields) {
+      const names = {
+        sourceNumber: 'source_number', facilityId: 'facility_id', description: 'description', sourceStatus: 'source_status',
+        originalStatus: 'original_status', location: 'location', category: 'category', requester: 'requester',
+        serviceRequestNumber: 'service_request_number', serviceRequestStatus: 'service_request_status',
+        serviceRequestValueCents: 'service_request_value_cents', sourceCreatedAt: 'source_created_at',
+        serviceStartedAt: 'service_started_at', team: 'team', concludedAt: 'concluded_at', lastUpdatedBy: 'last_updated_by',
+        legacyHistory: 'legacy_history', fieldResponsible: 'field_responsible', scheduledDate: 'scheduled_date',
+        assignedBy: 'assigned_by', legacyAssignedAt: 'legacy_assigned_at',
+      };
+      const entries = Object.entries(fields).filter(([key, value]) => Object.hasOwn(names, key) && value !== undefined);
+      if (!entries.length) return this.getWorkOrder(id);
+      const operationalFields = new Set(['description', 'sourceStatus', 'location', 'category', 'requester', 'serviceStartedAt', 'team', 'concludedAt']);
+      const currentDirty = JSON.parse(db.prepare('SELECT edited_fields_json AS editedFieldsJson FROM work_orders WHERE id = ?').get(id)?.editedFieldsJson ?? '[]');
+      const editedFields = [...new Set([...currentDirty, ...entries.map(([key]) => key).filter((key) => operationalFields.has(key))])];
+      db.prepare(`UPDATE work_orders SET ${entries.map(([key]) => `${names[key]} = ?`).join(', ')}, edited_fields_json = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`)
+        .run(...entries.map(([, value]) => value), JSON.stringify(editedFields), id);
       return this.getWorkOrder(id);
     },
+    updateWorkOrderWithAudit(id, fields, { action = 'work_order.updated', actorUserId, createdAt }) {
+      return this.transaction(() => {
+        const before = this.getWorkOrder(id);
+        if (!before) return null;
+        const after = this.updateWorkOrder(id, fields);
+        const changes = {};
+        for (const [field, value] of Object.entries(fields)) {
+          if (field === 'lastUpdatedBy' || value === undefined || Object.is(before[field], after[field])) continue;
+          changes[field] = { before: before[field] ?? null, after: after[field] ?? null };
+        }
+        this.insertAudit({ action, actorUserId, workOrderId: Number(id), detailJson: JSON.stringify({ changes }), createdAt });
+        return after;
+      });
+    },
+    getWorkOrderByLegacyKey(legacyKey) {
+      return mapOrder(db.prepare(`${WORK_ORDER_SELECT} WHERE work_orders.legacy_key = ?`).get(legacyKey));
+    },
     getWorkOrder(id) {
-      return mapOrder(db.prepare('SELECT id, legacy_key AS legacyKey, source_number AS sourceNumber, facility_id AS facilityId, description, source_status AS sourceStatus FROM work_orders WHERE id = ?').get(id));
+      return mapOrder(db.prepare(`${WORK_ORDER_SELECT} WHERE work_orders.id = ?`).get(id));
     },
   };
 }

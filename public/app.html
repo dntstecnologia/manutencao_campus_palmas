@@ -3,49 +3,112 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Manutenção · Painel</title>
+  <meta name="theme-color" content="#003f78">
+  <title>Força-Tarefa de Manutenção · Câmpus de Palmas</title>
   <link rel="stylesheet" href="/assets/app.css">
 </head>
 <body>
-  <main>
-    <h1>Painel de manutenção</h1>
-    <section id="admin" hidden>
-      <h2>Gestão de acessos</h2>
-      <table><thead><tr><th>Nome</th><th>E-mail</th><th>Status</th><th>Papel</th><th>Ação</th></tr></thead><tbody id="users"></tbody></table>
+  <header class="header">
+    <div class="hstripe"></div>
+    <div class="hinner">
+      <div class="brand">
+        <div class="hlogo">UFT</div>
+        <div><h1>Força-Tarefa de Manutenção · Câmpus de Palmas</h1><p>Arq. Urb. Lucas Rodrigues Dantas · Coordenação de Manutenção Predial e Equipamentos · Prefeitura Universitária</p></div>
+      </div>
+      <div class="session"><span class="live"><i></i> Conectado</span><strong id="header-user">Carregando…</strong><button id="admin-users" class="header-btn" hidden>👥 Usuários</button><button id="logout" class="header-btn">Sair</button></div>
+    </div>
+  </header>
+
+  <nav class="nav-bar" aria-label="Navegação principal">
+    <div class="ninner">
+      <button class="nav-tab active" data-page="overview">▦ Visão Geral</button>
+      <button class="nav-tab" data-page="quadrants">⌖ Por Quadrante</button>
+      <button class="nav-tab" data-page="orders">☷ Ordens de Serviço</button>
+      <button class="nav-tab" data-page="kanban">▤ Quadro de Atendimentos</button>
+      <button class="nav-tab" data-page="field" id="field-tab" hidden>⚒ Minha fila de campo</button>
+      <span class="nav-spacer"></span>
+      <span id="last-sync" class="last-sync"></span><button id="reload" class="reload">↻ Recarregar</button>
+    </div>
+  </nav>
+
+  <main class="main">
+    <section class="page active" id="page-overview">
+      <div class="filterbar">
+        <label>Quadrante<select id="overview-quadrant"><option value="">Todos</option><option>Q1</option><option>Q2</option><option>Q3</option><option>Q4</option></select></label>
+        <label>Área<select id="overview-category"><option value="">Todas</option></select></label>
+        <label>Status<select id="overview-status"><option value="">Todos</option></select></label>
+        <button class="ghost" id="clear-overview">× Limpar</button>
+      </div>
+      <div class="metric-cards" id="metricCards"></div>
+      <div class="chart-grid">
+        <article class="chart-card"><header><i class="dot amber"></i><h2>Status das OSs</h2></header><div id="status-chart"></div></article>
+        <article class="chart-card"><header><i class="dot blue"></i><h2>Por Tipo de Área</h2></header><div id="category-chart" class="bars"></div></article>
+        <article class="chart-card full"><header><i class="dot green"></i><h2>OSs por Prédio</h2><span id="building-subtitle"></span></header><div id="building-chart" class="bars"></div></article>
+      </div>
+      <article class="chart-card" id="productivity-panel" hidden><header><i class="dot blue"></i><h2>Relatório de produtividade</h2></header>
+        <form id="productivity-form" class="inline-form"><label>Data inicial<input name="startDate" type="date" required></label><label>Data final<input name="endDate" type="date" required></label><button>Gerar relatório</button></form>
+        <p id="productivity-team"></p><div id="productivity-chart" class="bars"></div><table class="compact"><thead><tr><th>Colaborador</th><th>Atividades concluídas</th></tr></thead><tbody id="productivity-people"></tbody></table>
+      </article>
     </section>
-    <section id="productivity-panel" hidden>
-      <h2>Relatório de produtividade</h2>
-      <p>Atividades concluídas pela equipe de campo no período. Créditos coletivos aparecem para cada colaborador designado; não há cálculo financeiro.</p>
-      <form id="productivity-form"><label>Data inicial<input name="startDate" type="date" required></label><label>Data final<input name="endDate" type="date" required></label><button>Gerar relatório</button></form>
-      <p id="productivity-team"></p>
-      <div id="productivity-chart" aria-label="Atividades concluídas por semana"></div>
-      <table><thead><tr><th>Colaborador</th><th>Atividades concluídas</th></tr></thead><tbody id="productivity-people"></tbody></table>
+
+    <section class="page" id="page-quadrants">
+      <div class="campus-map"><img src="/assets/campus-map.jpg" alt="Mapa do Câmpus de Palmas dividido em quatro quadrantes"></div>
+      <div class="quadrant-cards" id="quadrant-cards"></div>
+      <article class="chart-card"><header><i class="dot red"></i><h2>OSs abertas por quadrante · distribuição por área</h2></header><div id="quadrant-chart" class="bars"></div></article>
     </section>
-    <section id="field-panel" hidden>
-      <h2>Minha fila de campo</h2>
-      <p>Somente OSs atribuídas a você. Aceite antes de iniciar a vistoria ou execução.</p>
-      <div id="field-orders"></div>
-      <p id="pending-sync" role="status">Sincronizações pendentes: verificando…</p>
-      <dialog id="survey-dialog"><form id="survey-form"><h2>Registrar levantamento</h2><label>Vistoria<textarea name="inspectionNote" required></textarea></label><label>Tipo<select name="kind"><option value="material">Material</option><option value="ferramenta_equipamento">Ferramenta/equipamento</option><option value="servico_terceirizado">Serviço terceirizado</option></select></label><label>Item<input name="description" required></label><label>Quantidade<input name="quantity" type="number" min="0.01" step="any" required></label><label>Unidade<input name="unit" required></label><button>Salvar levantamento</button><button type="button" data-close="survey-dialog">Cancelar</button></form></dialog>
-      <dialog id="completion-dialog"><form id="completion-form"><h2>Concluir OS</h2><label>Execução realizada<textarea name="executionNote" required></textarea></label><label>Evidências privadas (JPG, PNG ou PDF, até 5 MB cada)<input name="files" type="file" multiple accept="image/jpeg,image/png,application/pdf" required></label><p id="location-status">A localização GPS será capturada ao concluir o serviço.</p><a id="location-pin" hidden target="_blank" rel="noopener">Abrir pin da localização no mapa</a><button>Concluir OS</button><button type="button" data-close="completion-dialog">Cancelar</button></form></dialog>
+
+    <section class="page" id="page-orders">
+      <div class="filterbar order-filters">
+        <label class="search">Buscar<input id="order-search" type="search" placeholder="Nº OS, prédio, sala ou descrição…" aria-label="Buscar por OS, edificação ou descrição"></label>
+        <label>Quadrante<select id="order-quadrant"><option value="">Todos</option><option>Q1</option><option>Q2</option><option>Q3</option><option>Q4</option></select></label>
+        <label>Status<select id="order-status"><option value="">Todos</option></select></label>
+        <label>Área<select id="order-category"><option value="">Todas</option></select></label>
+        <label>Prédio<select id="order-building"><option value="">Todos</option></select></label>
+        <span id="order-count"></span><button id="new-order-button" class="primary">＋ Nova OS</button>
+      </div>
+      <div class="table-wrap"><table class="orders-table"><thead><tr><th>Quad.</th><th>Cód.</th><th>Nº OS</th><th>Prédio</th><th>Sala</th><th>Área</th><th>Status Original</th><th>Status Atual</th><th>Início</th><th>Equipe</th><th>Conclusão</th><th>Descrição</th><th>Criado em</th><th>Ação</th></tr></thead><tbody id="orders"></tbody></table></div>
     </section>
-    <section id="orders-panel">
-      <h2>Ordens de Serviço</h2>
-      <details id="new-order"><summary>Abrir nova OS</summary><form id="new-order-form"><label>Número de referência (opcional)<input name="sourceNumber"></label><label>Descrição<textarea name="description" required></textarea></label><label>Status inicial<select name="sourceStatus"><option value="pendente">Pendente</option><option value="em_atendimento">Em atendimento</option></select></label><button>Criar OS</button></form></details>
-      <label>Buscar por OS, edificação ou descrição<input id="order-search" type="search" placeholder="Buscar por OS, edificação ou descrição"></label>
-      <table><thead><tr><th>Nº OS</th><th>Edificação</th><th>Descrição</th><th>Status</th><th>Ação</th></tr></thead><tbody id="orders"></tbody></table>
+
+    <section class="page" id="page-kanban">
+      <h2 class="page-title">QUADRO DE ATENDIMENTOS</h2>
+      <div class="kanban-head"><div><h2>Quadro de Acompanhamento dos Atendimentos</h2><p>Arraste os cards entre as colunas para atualizar as tarefas.</p></div><div class="kanban-filter"><select id="kanban-quadrant"><option value="">Todos os quadrantes</option><option>Q1</option><option>Q2</option><option>Q3</option><option>Q4</option></select><select id="kanban-building"><option value="">Todos os prédios</option></select><select id="kanban-category"><option value="">Todas as áreas</option></select></div></div>
+      <div class="kanban" id="kanban-board"></div>
     </section>
-    <section id="budget-panel" hidden>
-      <h2>Orçamentos da OS</h2>
-      <p id="budget-order-label"></p>
-      <div id="budget-list"></div>
-      <details id="new-budget"><summary>Enviar orçamento</summary><form id="new-budget-form"><label>Valor total em centavos (opcional)<input name="totalCents" type="number" min="0" step="1"></label><label>Justificativa<input name="notes" required></label><label>Chaves dos anexos privados (uma por linha)<textarea name="attachmentKeys"></textarea></label><button>Enviar orçamento</button></form></details>
-      <dialog id="budget-dialog"><form id="review-budget-form"><h2>Revisar orçamento</h2><p id="budget-detail"></p><label>Decisão<select name="decision"><option value="aprovada">Aprovar</option><option value="reprovada">Reprovar</option><option value="ajustes_solicitados">Solicitar ajustes</option></select></label><label>Comentário obrigatório<textarea name="comment" required></textarea></label><button>Revisar orçamento</button><button type="button" id="close-budget-dialog">Cancelar</button></form></dialog>
+
+    <section class="page" id="page-field">
+      <section id="field-panel">
+        <div class="field-heading"><h2>Minha fila de campo</h2><p>Somente OSs atribuídas a você. Aceite antes de iniciar a vistoria ou execução.</p></div>
+        <div id="field-orders" class="field-grid"></div><p id="pending-sync" role="status">Sincronizações pendentes: verificando…</p>
+      </section>
     </section>
-    <dialog id="order-dialog"><form id="edit-order-form"><h2>Editar OS</h2><label>Descrição<textarea name="description" required></textarea></label><button>Salvar alterações</button><button type="button" id="close-order-dialog">Cancelar</button></form></dialog>
-    <dialog id="assignment-dialog"><form id="assignment-form"><h2>Atribuir equipe de campo</h2><p id="assignment-order-label"></p><label>Colaborador de campo<select name="userId" required></select></label><button>Atribuir</button><button type="button" id="close-assignment-dialog">Cancelar</button></form></dialog>
-    <p id="notice" role="status">Carregando sessão…</p>
   </main>
+
+  <footer>Desenvolvido por <strong>.dnts tecnologia</strong></footer>
+  <p id="notice" class="toast" role="status">Carregando sessão…</p>
+
+  <dialog id="order-dialog" class="modal"><form id="edit-order-form"><button type="button" class="modal-close" data-close="order-dialog">×</button><h2 id="order-dialog-title">Editar OS</h2><div id="order-readonly" class="info-grid"></div>
+    <div class="form-grid" id="os-edit-fields">
+      <label class="wide">Descrição<textarea name="description" rows="4" required></textarea></label>
+      <label>Status Atual<select name="sourceStatus"><option>OS Aberta</option><option>Em Atendimento</option><option>Material Solicitado</option><option>Material Disponível</option><option>Pendente de Material</option><option>Pendente Outros</option><option>Pendente Solicitante</option><option disabled>Concluída</option><option disabled>Cancelada</option></select></label>
+      <label>Sala / local<input name="location"></label><label>Tipo de Área<input name="category" list="category-options"></label><label>Solicitante<input name="requester"></label>
+      <label>Início do Atendimento<input name="serviceStartedAt" type="date"></label><label>Equipe Designada<input name="team"></label><label>Data de Conclusão<input name="concludedAt" type="date"></label>
+    </div>
+    <section id="assignment-section"><h3>Atribuir equipe de campo</h3><div class="assign-row"><select name="assignmentUserId" id="assignment-user"><option value="">Escolha um colaborador</option></select><button type="button" id="assign-button">Atribuir</button></div></section>
+    <section id="budget-panel"><h3>Orçamentos da OS</h3><p id="budget-order-label"></p><div id="budget-list"></div><details id="new-budget"><summary>Enviar orçamento</summary><div class="form-grid"><label>Valor total em centavos<input name="totalCents" type="number" min="0"></label><label class="wide">Justificativa<input name="notes"></label><label class="wide">Chaves dos anexos privados<textarea name="attachmentKeys"></textarea></label><button type="button" id="submit-budget">Enviar orçamento</button></div></details></section>
+    <div class="modal-actions"><button type="button" class="ghost" data-close="order-dialog">Cancelar</button><button class="primary">Salvar alterações</button></div>
+  </form></dialog>
+
+  <dialog id="new-order-dialog" class="modal"><form id="new-order-form"><button type="button" class="modal-close" data-close="new-order-dialog">×</button><h2>Abrir nova OS</h2><div class="form-grid"><label>Número de referência<input name="sourceNumber"></label><label>Status inicial<select name="sourceStatus"><option>OS Aberta</option><option>Em Atendimento</option></select></label><label class="wide">Descrição<textarea name="description" required></textarea></label></div><div class="modal-actions"><button type="button" class="ghost" data-close="new-order-dialog">Cancelar</button><button class="primary">Criar OS</button></div></form></dialog>
+
+  <dialog id="users-dialog" class="modal"><div><button type="button" class="modal-close" data-close="users-dialog">×</button><h2>Gestão de acessos</h2><table class="compact"><thead><tr><th>Nome</th><th>E-mail</th><th>Status</th><th>Papel</th><th>Ação</th></tr></thead><tbody id="users"></tbody></table></div></dialog>
+
+  <dialog id="budget-dialog" class="modal"><form id="review-budget-form"><button type="button" class="modal-close" data-close="budget-dialog">×</button><h2>Revisar orçamento</h2><p id="budget-detail"></p><label>Decisão<select name="decision"><option value="aprovada">Aprovar</option><option value="reprovada">Reprovar</option><option value="ajustes_solicitados">Solicitar ajustes</option></select></label><label>Comentário obrigatório<textarea name="comment" required></textarea></label><div class="modal-actions"><button type="button" class="ghost" data-close="budget-dialog">Cancelar</button><button class="primary">Revisar orçamento</button></div></form></dialog>
+
+  <dialog id="survey-dialog" class="modal"><form id="survey-form"><button type="button" class="modal-close" data-close="survey-dialog">×</button><h2>Registrar levantamento</h2><label>Vistoria<textarea name="inspectionNote" required></textarea></label><div class="form-grid"><label>Tipo<select name="kind"><option value="material">Material</option><option value="ferramenta_equipamento">Ferramenta/equipamento</option><option value="servico_terceirizado">Serviço terceirizado</option></select></label><label>Item<input name="description" required></label><label>Quantidade<input name="quantity" type="number" min="0.01" step="any" required></label><label>Unidade<input name="unit" required></label></div><div class="modal-actions"><button type="button" class="ghost" data-close="survey-dialog">Cancelar</button><button class="primary">Salvar levantamento</button></div></form></dialog>
+
+  <dialog id="completion-dialog" class="modal"><form id="completion-form"><button type="button" class="modal-close" data-close="completion-dialog">×</button><h2>Concluir OS</h2><label>Execução realizada<textarea name="executionNote" required></textarea></label><label>Evidências privadas (JPG, PNG ou PDF, até 5 MB cada)<input name="files" type="file" multiple accept="image/jpeg,image/png,application/pdf" required></label><p id="location-status">A localização GPS será capturada ao concluir o serviço.</p><a id="location-pin" hidden target="_blank" rel="noopener">Abrir pin da localização no mapa</a><div class="modal-actions"><button type="button" class="ghost" data-close="completion-dialog">Cancelar</button><button class="primary">Concluir OS</button></div></form></dialog>
+
+  <datalist id="category-options"></datalist>
   <script src="/assets/app.js"></script>
 </body>
 </html>

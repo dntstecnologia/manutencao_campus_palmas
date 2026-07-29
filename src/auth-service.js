@@ -12,6 +12,7 @@ function normalizeEmail(email) {
 }
 
 export function createAuthService({ repository, now = () => new Date(), sessionTtlMs = 1000 * 60 * 60 * 12 }) {
+  const supportsTransactions = typeof repository.transaction === 'function';
   return {
     async register({ name, email, password }) {
       const cleanName = String(name ?? '').trim();
@@ -20,15 +21,20 @@ export function createAuthService({ repository, now = () => new Date(), sessionT
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) throw new AuthError('INVALID_EMAIL', 'Informe um e-mail válido.');
       if (await repository.findUserByEmail(cleanEmail)) throw new AuthError('EMAIL_ALREADY_REGISTERED', 'Este e-mail já está cadastrado.');
 
-      const user = await repository.insertUser({
-        name: cleanName,
-        email: cleanEmail,
-        passwordHash: await hashPassword(password),
-        role: 'visualizador',
-        status: 'pending',
-        createdAt: now().toISOString(),
-      });
-      await repository.insertAudit({ action: 'user.registered', actorUserId: user.id, targetUserId: user.id, createdAt: now().toISOString() });
+      const passwordHash = await hashPassword(password);
+      const createdAt = now().toISOString();
+      const userInput = { name: cleanName, email: cleanEmail, passwordHash, role: 'visualizador', status: 'pending', createdAt };
+      let user;
+      if (supportsTransactions) {
+        user = repository.transaction(() => {
+          const inserted = repository.insertUser(userInput);
+          repository.insertAudit({ action: 'user.registered', actorUserId: inserted.id, targetUserId: inserted.id, createdAt });
+          return inserted;
+        });
+      } else {
+        user = await repository.insertUser(userInput);
+        await repository.insertAudit({ action: 'user.registered', actorUserId: user.id, targetUserId: user.id, createdAt });
+      }
       return { id: user.id, name: user.name, email: user.email, role: user.role, status: user.status };
     },
 
@@ -42,13 +48,15 @@ export function createAuthService({ repository, now = () => new Date(), sessionT
 
       const token = newSessionToken();
       const issuedAt = now();
-      await repository.createSession({
-        tokenHash: hashToken(token),
-        userId: user.id,
-        createdAt: issuedAt.toISOString(),
-        expiresAt: new Date(issuedAt.getTime() + sessionTtlMs).toISOString(),
+      const sessionInput = { tokenHash: hashToken(token), userId: user.id, createdAt: issuedAt.toISOString(), expiresAt: new Date(issuedAt.getTime() + sessionTtlMs).toISOString() };
+      if (supportsTransactions) repository.transaction(() => {
+        repository.createSession(sessionInput);
+        repository.insertAudit({ action: 'session.created', actorUserId: user.id, createdAt: issuedAt.toISOString() });
       });
-      await repository.insertAudit({ action: 'session.created', actorUserId: user.id, createdAt: issuedAt.toISOString() });
+      else {
+        await repository.createSession(sessionInput);
+        await repository.insertAudit({ action: 'session.created', actorUserId: user.id, createdAt: issuedAt.toISOString() });
+      }
       return { token, user: { id: user.id, name: user.name, email: user.email, role: user.role } };
     },
 
@@ -58,11 +66,17 @@ export function createAuthService({ repository, now = () => new Date(), sessionT
       if (!allowedRoles.has(role)) throw new AuthError('INVALID_ROLE', 'Papel de acesso inválido.');
       const target = await repository.findUserById(Number(userId));
       if (!target) throw new AuthError('USER_NOT_FOUND', 'Usuário não encontrado.');
-      const updated = await repository.updateUserAccess(target.id, { role, status: 'active' });
-      await repository.insertAudit({
-        action: 'user.approved', actorUserId: actor.id, targetUserId: updated.id,
-        detailJson: JSON.stringify({ role }), createdAt: now().toISOString(),
+      const approvedAt = now().toISOString();
+      let updated;
+      if (supportsTransactions) updated = repository.transaction(() => {
+        const changed = repository.updateUserAccess(target.id, { role, status: 'active' });
+        repository.insertAudit({ action: 'user.approved', actorUserId: actor.id, targetUserId: changed.id, detailJson: JSON.stringify({ role }), createdAt: approvedAt });
+        return changed;
       });
+      else {
+        updated = await repository.updateUserAccess(target.id, { role, status: 'active' });
+        await repository.insertAudit({ action: 'user.approved', actorUserId: actor.id, targetUserId: updated.id, detailJson: JSON.stringify({ role }), createdAt: approvedAt });
+      }
       return { id: updated.id, name: updated.name, email: updated.email, role: updated.role, status: updated.status };
     },
   };
